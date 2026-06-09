@@ -40,6 +40,8 @@ Each entry should map to one or more git commits.
 - Added `README.md` (overview, structure, how-to-run, edit map).
 - Added `CHANGELOG.md` (this file) and `ROADMAP.md` (what's next).
 - Added `.gitignore` (macOS/editor cruft).
+- Added `CLAUDE.md` — project context for the Claude Code app (architecture,
+  conventions, how to run) so future chats start fully informed.
 
 ---
 
