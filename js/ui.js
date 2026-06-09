@@ -1,0 +1,608 @@
+/* ===== UI RENDERING ===== */
+
+/* ===== CANVAS STAR FIELD ===== */
+let canvasCtx = null, canvasStars = [], canvasAnim = null;
+
+function initOrbCanvas() {
+  const canvas = document.getElementById('orb-canvas');
+  if (!canvas) return;
+  canvasCtx = canvas.getContext('2d');
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  generateStars();
+  animateCanvas();
+}
+
+function resizeCanvas() {
+  const canvas = document.getElementById('orb-canvas');
+  if (!canvas) return;
+  const area = document.getElementById('orb-area');
+  canvas.width = area.offsetWidth;
+  canvas.height = area.offsetHeight;
+  generateStars();
+}
+
+const STAR_TINTS = ['255,255,255','201,210,255','253,230,138','167,243,208','249,168,212','94,234,212'];
+let canvasEmbers = [], canvasShootStars = [];
+
+function generateStars() {
+  const canvas = document.getElementById('orb-canvas');
+  if (!canvas) return;
+  canvasStars = [];
+  const count = 90;
+  for (let i = 0; i < count; i++) {
+    canvasStars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.5 + 0.3,
+      alpha: Math.random() * 0.8 + 0.2,
+      speed: Math.random() * 0.3 + 0.05,
+      twinkle: Math.random() * Math.PI * 2,
+      twinkleSpeed: Math.random() * 0.05 + 0.01,
+      tint: STAR_TINTS[Math.floor(Math.random() * STAR_TINTS.length)]
+    });
+  }
+  // Rising ember motes that drift upward toward the orb.
+  canvasEmbers = [];
+  const emberColors = ['168,85,247','45,212,191','251,113,133','99,102,241','163,230,53','250,204,21'];
+  for (let i = 0; i < 26; i++) {
+    canvasEmbers.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.6 + 0.6,
+      vy: Math.random() * 0.4 + 0.15,
+      drift: (Math.random() - 0.5) * 0.3,
+      phase: Math.random() * Math.PI * 2,
+      color: emberColors[Math.floor(Math.random() * emberColors.length)]
+    });
+  }
+}
+
+function animateCanvas() {
+  const canvas = document.getElementById('orb-canvas');
+  if (!canvas || !canvasCtx) return;
+  const ctx = canvasCtx;
+  const W = canvas.width, H = canvas.height;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Draw nebula clouds
+  const cps = calcCPS ? calcCPS() : 0;
+  const intensity = Math.min(1, cps / 10000);
+  const t = Date.now() * 0.0004;
+  const gradient = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, W/2);
+  gradient.addColorStop(0, `rgba(124,58,237,${0.06 + intensity * 0.08})`);
+  gradient.addColorStop(0.4, `rgba(76,29,149,${0.04 + intensity * 0.04})`);
+  gradient.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, W, H);
+
+  // Two slowly orbiting coloured nebula accents (teal + rose) that brighten with CPS.
+  const accents = [
+    { col:'20,184,166', ox:Math.cos(t)*W*0.28, oy:Math.sin(t)*H*0.28 },
+    { col:'244,63,94',  ox:Math.cos(t+Math.PI)*W*0.30, oy:Math.sin(t+Math.PI)*H*0.30 }
+  ];
+  for (const ac of accents) {
+    const ax = W/2 + ac.ox, ay = H/2 + ac.oy;
+    const g = ctx.createRadialGradient(ax, ay, 0, ax, ay, W*0.32);
+    g.addColorStop(0, `rgba(${ac.col},${0.03 + intensity * 0.06})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Draw stars
+  for (const s of canvasStars) {
+    s.twinkle += s.twinkleSpeed;
+    const a = s.alpha * (0.5 + 0.5 * Math.sin(s.twinkle));
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(${s.tint},${a})`;
+    ctx.fill();
+
+    // Drift slowly
+    s.y -= s.speed * 0.05;
+    if (s.y < 0) { s.y = H; s.x = Math.random() * W; }
+  }
+
+  // Rising coloured ember motes
+  for (const em of canvasEmbers) {
+    em.phase += 0.04;
+    em.y -= em.vy;
+    em.x += em.drift + Math.sin(em.phase) * 0.2;
+    if (em.y < -4) { em.y = H + 4; em.x = Math.random() * W; }
+    const ea = 0.35 + 0.35 * Math.sin(em.phase);
+    ctx.beginPath();
+    ctx.arc(em.x, em.y, em.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(${em.color},${ea})`;
+    ctx.shadowBlur = 6; ctx.shadowColor = `rgba(${em.color},${ea})`;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  // Occasionally launch a shooting star with a coloured tail
+  if (Math.random() < 0.012 && canvasShootStars.length < 3) {
+    const tint = STAR_TINTS[Math.floor(Math.random() * STAR_TINTS.length)];
+    canvasShootStars.push({
+      x: Math.random() * W, y: Math.random() * H * 0.4,
+      vx: -(2 + Math.random()*2), vy: 1.2 + Math.random()*1.5,
+      life: 1, tint
+    });
+  }
+  for (let i = canvasShootStars.length - 1; i >= 0; i--) {
+    const sh = canvasShootStars[i];
+    sh.x += sh.vx; sh.y += sh.vy; sh.life -= 0.018;
+    if (sh.life <= 0 || sh.x < -40 || sh.y > H + 40) { canvasShootStars.splice(i, 1); continue; }
+    const tg = ctx.createLinearGradient(sh.x, sh.y, sh.x - sh.vx*8, sh.y - sh.vy*8);
+    tg.addColorStop(0, `rgba(${sh.tint},${sh.life})`);
+    tg.addColorStop(1, `rgba(${sh.tint},0)`);
+    ctx.strokeStyle = tg;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(sh.x, sh.y);
+    ctx.lineTo(sh.x - sh.vx*8, sh.y - sh.vy*8);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(sh.x, sh.y, 1.6, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(${sh.tint},${sh.life})`;
+    ctx.fill();
+  }
+
+  // Draw energy lines flowing toward center
+  if (intensity > 0.1) {
+    for (let i = 0; i < 3; i++) {
+      const angle = (Date.now() * 0.0005 + i * Math.PI * 2 / 3) % (Math.PI * 2);
+      const x1 = W/2 + Math.cos(angle) * W * 0.5;
+      const y1 = H/2 + Math.sin(angle) * H * 0.5;
+      const grad2 = ctx.createLinearGradient(x1, y1, W/2, H/2);
+      grad2.addColorStop(0, `rgba(168,85,247,0)`);
+      grad2.addColorStop(1, `rgba(168,85,247,${intensity * 0.15})`);
+      ctx.strokeStyle = grad2;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(W/2, H/2);
+      ctx.stroke();
+    }
+  }
+
+  canvasAnim = requestAnimationFrame(animateCanvas);
+}
+
+/* ===== MAIN UI UPDATE ===== */
+let _lastCPS = -1;
+
+function updateUI() {
+  const cps = calcCPS();
+  document.getElementById('aether-display').textContent = fmt(G.aether);
+  document.getElementById('cps-display').textContent = '+' + fmt(cps) + '/s';
+  if (G.prestige.rebirths > 0 || G.voidShards > 0) {
+    document.getElementById('res-void').classList.remove('hidden');
+    document.getElementById('void-display').textContent = fmt(G.voidShards);
+  }
+  if (G.prestige.awakenings > 0 || G.soulCrystals > 0) {
+    document.getElementById('res-soul').classList.remove('hidden');
+    document.getElementById('soul-display').textContent = fmt(G.soulCrystals);
+  }
+  document.getElementById('click-pow-disp').textContent = fmt(calcClickPower());
+  document.getElementById('cps-disp').textContent = fmt(cps);
+  document.getElementById('clicks-disp').textContent = fmt(G.stats.clicks, 0);
+  updateTokenDisplay();
+
+  // Update aura size based on CPS
+  updateOrbAura(cps);
+
+  if (Math.abs(cps - _lastCPS) > 0.1) {
+    updateStatsGrid();
+    _lastCPS = cps;
+  }
+
+  checkMilestones();
+  updateBuildingAffordability();
+  updateUpgradeAffordability();
+}
+
+function updateOrbAura(cps) {
+  const aura = document.getElementById('orb-aura-ring');
+  const halo = document.getElementById('orb-glow-halo');
+  if (!aura || !halo) return;
+  const intensity = Math.min(1, Math.log10(Math.max(1, cps)) / 9);
+  const size = 220 + intensity * 80;
+  aura.style.width = size + 'px';
+  aura.style.height = size + 'px';
+  aura.style.opacity = 0.5 + intensity * 0.5;
+  halo.style.opacity = 0.5 + intensity * 0.5;
+}
+
+function updateStatsGrid() {
+  const el = document.getElementById('stats-grid');
+  if (!el) return;
+  const total = BUILDINGS.reduce((s,b)=>s+(G.buildings[b.id]||0),0);
+  const stats = [
+    {label:'Aether/s', val:fmt(calcCPS())},
+    {label:'Click Power', val:fmt(calcClickPower())},
+    {label:'Total Aether', val:fmt(G.totalAether)},
+    {label:'Total Clicks', val:fmt(G.stats.clicks,0)},
+    {label:'Buildings', val:total},
+    {label:'Upgrades', val:G.stats.upgradesBought},
+    {label:'Skills', val:G.stats.skillsUnlocked},
+    {label:'Time Played', val:fmtTime(G.stats.timePlayed)},
+    {label:'Rebirths', val:G.prestige.rebirths},
+    {label:'Max Combo', val:(G._maxCombo||0)+'×'}
+  ];
+  el.innerHTML = stats.map(s=>`<div class="stat-card"><div class="sc-label">${s.label}</div><div class="sc-val">${s.val}</div></div>`).join('');
+}
+
+/* ===== BUILDINGS ===== */
+function renderBuildings() {
+  const list = document.getElementById('buildings-list');
+  if (!list) return;
+  list.innerHTML = '';
+  for (const b of BUILDINGS) {
+    const count = G.buildings[b.id] || 0;
+    const n = G.settings.bulk === 0 ? (maxAffordable(b.id)||1) : G.settings.bulk;
+    const cost = buildingCost(b.id, count, n);
+    const canAfford = G.aether >= cost;
+    const bCps = count > 0 ? b.baseCps * count * calcBuildingMult(b.id) * calcGlobalMult() : 0;
+
+    const nextMilestone = [1,10,25,50,100].find(m => count < m) || 200;
+    const prevMilestone = [0,1,10,25,50,100].reverse().find(m => count >= m) || 0;
+    const milePct = prevMilestone === nextMilestone ? 100 : ((count - prevMilestone) / (nextMilestone - prevMilestone)) * 100;
+
+    const card = document.createElement('div');
+    card.className = `building-card ${canAfford?'can-afford':'cant-afford'}`;
+    card.id = 'bcard-' + b.id;
+    card.innerHTML = `
+      <div class="b-icon" style="border-color:${b.color}44">${b.icon}</div>
+      <div class="b-info">
+        <div class="b-name">${b.name}</div>
+        <div class="b-desc">${b.desc}</div>
+        ${count > 0 ? `<div class="b-rate">+${fmt(bCps)}/s</div>` : ''}
+      </div>
+      <div class="b-right">
+        <div class="b-count" style="color:${b.color}">${count}</div>
+        <div class="b-cost">${G.settings.bulk===0?'Max ':(G.settings.bulk>1?'×'+n+' ':'')}${fmt(cost)} ◈</div>
+      </div>
+      <div class="b-milestone-bar"><div class="b-milestone-fill" style="width:${milePct}%"></div></div>`;
+
+    card.addEventListener('click', () => {
+      buyBuilding(b.id, G.settings.bulk);
+      card.classList.add('buy-flash');
+      setTimeout(()=>card.classList.remove('buy-flash'), 300);
+    });
+    card.addEventListener('mouseenter', e=>showBuildingTooltip(b, e));
+    card.addEventListener('mouseleave', hideTooltip);
+    card.addEventListener('mousemove', moveTooltip);
+    list.appendChild(card);
+  }
+}
+
+function updateBuildingUI(id) {
+  const card = document.getElementById('bcard-' + id);
+  if (!card) { renderBuildings(); return; }
+  const b = BUILDINGS.find(x=>x.id===id);
+  const count = G.buildings[b.id]||0;
+  const n = G.settings.bulk===0?(maxAffordable(b.id)||1):G.settings.bulk;
+  const cost = buildingCost(b.id, count, n);
+  const bCps = count>0 ? b.baseCps*count*calcBuildingMult(b.id)*calcGlobalMult() : 0;
+  card.querySelector('.b-count').textContent = count;
+  card.querySelector('.b-cost').textContent = (G.settings.bulk===0?'Max ':(G.settings.bulk>1?'×'+n+' ':''))+fmt(cost)+' ◈';
+  const rateEl = card.querySelector('.b-rate');
+  if (count > 0) {
+    if (rateEl) rateEl.textContent = '+'+fmt(bCps)+'/s';
+    else { const r=document.createElement('div'); r.className='b-rate'; r.textContent='+'+fmt(bCps)+'/s'; card.querySelector('.b-info').appendChild(r); }
+  }
+}
+
+function updateBuildingAffordability() {
+  for (const b of BUILDINGS) {
+    const card = document.getElementById('bcard-'+b.id);
+    if (!card) continue;
+    const cost = buildingCostSingle(b.id);
+    if (G.aether >= cost) { card.classList.remove('cant-afford'); card.classList.add('can-afford'); }
+    else { card.classList.add('cant-afford'); card.classList.remove('can-afford'); }
+  }
+}
+
+/* ===== UPGRADES ===== */
+function renderUpgrades() {
+  const list = document.getElementById('upgrades-list');
+  if (!list) return;
+  const available = getAvailableUpgrades();
+  if (available.length === 0) {
+    list.innerHTML = '<div style="color:var(--textd);padding:20px;text-align:center;">No upgrades available yet.<br>Keep building!</div>';
+    const badge = document.getElementById('upg-badge'); if(badge) badge.textContent='';
+    return;
+  }
+  list.innerHTML = '';
+  for (const u of available) {
+    const canAfford = G.aether >= u.cost;
+    const card = document.createElement('div');
+    card.className = `upgrade-card ${u.type==='click'?'click-type':u.type==='global'?'global-type':''} ${canAfford?'':'cant-afford'}`;
+    card.innerHTML = `
+      <div class="ug-head"><div class="ug-ico">${u.icon}</div><div class="ug-name">${u.name}</div></div>
+      <div class="ug-desc">${u.desc}</div>
+      <div class="ug-cost">${fmt(u.cost)} ◈</div>`;
+    card.addEventListener('click', ()=>buyUpgrade(u.id));
+    card.addEventListener('mouseenter', e=>showUpgradeTooltip(u, e));
+    card.addEventListener('mouseleave', hideTooltip);
+    card.addEventListener('mousemove', moveTooltip);
+    list.appendChild(card);
+  }
+  const badge = document.getElementById('upg-badge');
+  if (badge) badge.textContent = available.length || '';
+}
+
+function updateUpgradeAffordability() {
+  const cards = document.querySelectorAll('.upgrade-card');
+  const avail = getAvailableUpgrades();
+  cards.forEach((card, i) => {
+    if (i < avail.length) {
+      if (G.aether >= avail[i].cost) card.classList.remove('cant-afford');
+      else card.classList.add('cant-afford');
+    }
+  });
+}
+
+/* ===== SKILL TREE ===== */
+function renderSkillTree() {
+  const tree = document.getElementById('skill-tree');
+  if (!tree) return;
+  const sp = calcSkillPoints();
+  document.getElementById('sp-val').textContent = sp;
+  tree.innerHTML = '';
+
+  const branchClass = { forge:'forge', arch:'arch', alch:'alch', void:'void', cosmic:'cosm' };
+  for (const [key, branch] of Object.entries(SKILLS)) {
+    const bkey = branchClass[key] || key.substring(0,4);
+    const div = document.createElement('div');
+    div.className = `skill-branch branch-${bkey}`;
+    let nodesHTML = '';
+    branch.nodes.forEach((node, idx) => {
+      const owned = !!G.skills[node.id];
+      const unlocked = isSkillUnlocked(key, idx);
+      let cls = 'skill-node';
+      if (owned) cls += ' maxed';
+      else if (!unlocked) cls += ' locked';
+      else cls += ' unlocked';
+      nodesHTML += `<div class="${cls}" data-branch="${key}" data-idx="${idx}">
+        ${node.icon}<span class="sn-level">${owned?'✓':node.cost}</span>
+      </div>`;
+    });
+    div.innerHTML = `<div class="sb-head">${branch.icon} ${branch.name}</div><div class="sb-nodes">${nodesHTML}</div>`;
+    div.querySelectorAll('.skill-node').forEach(el => {
+      const idx = parseInt(el.dataset.idx);
+      const bKey = el.dataset.branch;
+      const node = SKILLS[bKey].nodes[idx];
+      el.addEventListener('click', ()=>unlockSkill(bKey, idx));
+      el.addEventListener('mouseenter', e=>showSkillTooltip(node, e));
+      el.addEventListener('mouseleave', hideTooltip);
+      el.addEventListener('mousemove', moveTooltip);
+    });
+    tree.appendChild(div);
+  }
+}
+
+/* ===== ACHIEVEMENTS ===== */
+function renderAchievements() {
+  const grid = document.getElementById('achievements-grid');
+  if (!grid) return;
+  let earned = 0;
+  grid.innerHTML = '';
+  for (const a of ACHIEVEMENTS) {
+    const isEarned = !!G.achievements[a.id];
+    if (isEarned) earned++;
+    const card = document.createElement('div');
+    card.className = `ach-card ${isEarned?'earned':''}`;
+    card.innerHTML = `<div class="ac-icon">${isEarned?a.icon:'🔒'}</div>
+      <div class="ac-name">${isEarned?a.name:'???'}</div>
+      <div class="ac-desc">${isEarned?a.desc:''}</div>`;
+    card.addEventListener('mouseenter', e=>showAchTooltip(a, isEarned, e));
+    card.addEventListener('mouseleave', hideTooltip);
+    card.addEventListener('mousemove', moveTooltip);
+    grid.appendChild(card);
+  }
+  const total = ACHIEVEMENTS.length;
+  document.getElementById('ach-fill').style.width = (earned/total*100)+'%';
+  document.getElementById('ach-text').textContent = `${earned}/${total}`;
+  const badge = document.getElementById('ach-badge'); if(badge) badge.textContent = earned||'';
+}
+
+/* ===== GOALS ===== */
+function renderGoals() {
+  const list = document.getElementById('goals-list');
+  if (!list) return;
+  list.innerHTML = '';
+  const cps = calcCPS();
+  for (const m of MILESTONES) {
+    const done = G.milestones && G.milestones[m.id];
+    let pct = done ? 100 : 0;
+    if (!done) {
+      if (m.id==='m1') pct=Math.min(100,cps/1000*100);
+      else if (m.id==='m2') pct=Math.min(100,cps/100000*100);
+      else if (m.id==='m3') pct=Math.min(100,cps/1e6*100);
+      else if (m.id==='m4') pct=Math.min(100,cps/1e9*100);
+      else if (m.id==='m10') pct=Math.min(100,G.totalAether/1e6*100);
+      else if (m.id==='m11') pct=Math.min(100,(G._maxCombo||0)/5*100);
+      else if (m.id==='m12') pct=Math.min(100,(G.spinsTotal||0)/5*100);
+    }
+    const div = document.createElement('div');
+    div.className = `goal-item ${done?'done':''}`;
+    div.innerHTML = `<div class="gi-name">${done?'✓ ':''} ${m.name}</div>
+      <div class="gi-bar-wrap"><div class="gi-bar" style="width:${pct}%"></div></div>
+      <div class="gi-pct">${m.desc}${done&&m.sp>0?' — +'+m.sp+' SP':''}</div>`;
+    list.appendChild(div);
+  }
+}
+
+/* ===== FLOATING NUMBERS ===== */
+function spawnFloat(amount, isCrit, e) {
+  const layer = document.getElementById('float-layer');
+  if (!layer) return;
+  const orb = document.getElementById('orb-click-target');
+  const rect = orb.getBoundingClientRect();
+  const x = rect.left + rect.width/2 + (Math.random()-.5)*70;
+  const y = rect.top + rect.height/3 + (Math.random()-.5)*30;
+  const el = document.createElement('div');
+  el.className = 'float-num' + (isCrit?' crit':'');
+  el.textContent = (isCrit ? '✨ CRIT! ' : '+') + fmt(amount);
+  el.style.left = x+'px'; el.style.top = y+'px';
+  layer.appendChild(el);
+  setTimeout(()=>el.remove(), 1200);
+}
+
+const SPARK_COLORS = [
+  '#c084fc','#a855f7','#e879f9','#7c3aed','#06b6d4','#e0d7ff','#fde68a',
+  '#2dd4bf','#fb7185','#818cf8','#facc15','#a3e635','#38bdf8','#f9a8d4'
+];
+
+function spawnParticles(e) {
+  const container = document.getElementById('click-sparks');
+  if (!container) return;
+  const colors = SPARK_COLORS;
+  const burst = [];
+  for (let i = 0; i < 12; i++) {
+    const spark = document.createElement('div');
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 35 + Math.random()*55;
+    const size = 3 + Math.random()*4;
+    const color = colors[Math.floor(Math.random()*colors.length)];
+    const dur = 0.35 + Math.random()*0.4;
+    // Roughly 1 in 4 sparks renders as a 4-point star instead of a dot.
+    const isStar = Math.random() < 0.25;
+    spark.className = isStar ? 'spark star-spark' : 'spark';
+    spark.style.cssText = `width:${size}px;height:${size}px;background:${color};
+      left:calc(50% - ${size/2}px);top:calc(50% - ${size/2}px);
+      --tx:${Math.cos(angle)*dist}px;--ty:${Math.sin(angle)*dist}px;
+      --dur:${dur}s;box-shadow:0 0 ${isStar?10:6}px ${color};`;
+    burst.push([spark, dur]);
+  }
+  // Expanding shockwave ring, tinted to a random burst colour.
+  const ring = document.createElement('div');
+  ring.className = 'click-shock';
+  const rc = colors[Math.floor(Math.random()*colors.length)];
+  ring.style.cssText = `--shock:${rc};`;
+  burst.push([ring, 0.5]);
+  for (const [el, dur] of burst) {
+    container.appendChild(el);
+    setTimeout(()=>el.remove(), dur*1000);
+  }
+}
+
+/* ===== TOOLTIPS ===== */
+let tooltipEl = null;
+function showTooltip(html, e) {
+  hideTooltip();
+  tooltipEl = document.createElement('div');
+  tooltipEl.className = 'tooltip';
+  tooltipEl.innerHTML = html;
+  document.body.appendChild(tooltipEl);
+  moveTooltip(e);
+}
+function moveTooltip(e) {
+  if (!tooltipEl) return;
+  const tx = e.clientX+14, ty = e.clientY-10;
+  const rect = tooltipEl.getBoundingClientRect();
+  tooltipEl.style.left = Math.min(tx, window.innerWidth-rect.width-10)+'px';
+  tooltipEl.style.top = Math.min(ty, window.innerHeight-rect.height-10)+'px';
+}
+function hideTooltip() { if (tooltipEl){tooltipEl.remove();tooltipEl=null;} }
+
+function showBuildingTooltip(b, e) {
+  const count = G.buildings[b.id]||0;
+  const bCps = count>0 ? b.baseCps*count*calcBuildingMult(b.id)*calcGlobalMult() : 0;
+  const per = b.baseCps*calcBuildingMult(b.id)*calcGlobalMult();
+  showTooltip(`<div class="tt-title">${b.name}</div>
+    <div class="tt-desc">${b.desc}<br><em style="color:var(--textdd)">${b.flavor}</em></div>
+    ${count>0?`<div class="tt-bonus">Each: +${fmt(per)}/s<br>Total: +${fmt(bCps)}/s</div>`:''}`,e);
+}
+function showUpgradeTooltip(u, e) {
+  showTooltip(`<div class="tt-title">${u.name}</div>
+    <div class="tt-desc">${u.desc}</div>
+    <div class="tt-bonus">${u.effect}</div>
+    <div class="tt-cost">Cost: ${fmt(u.cost)} ◈</div>`,e);
+}
+function showSkillTooltip(node, e) {
+  showTooltip(`<div class="tt-title">${node.icon} ${node.name}</div>
+    <div class="tt-desc">${node.desc}</div>
+    <div class="tt-bonus">${node.effect}</div>
+    <div class="tt-cost">Cost: ${node.cost} SP</div>`,e);
+}
+function showAchTooltip(a, earned, e) {
+  showTooltip(`<div class="tt-title">${a.icon} ${earned?a.name:'???'}</div>
+    <div class="tt-desc">${earned?a.desc:'Keep playing to unlock this.'}</div>
+    ${a.reward?`<div class="tt-bonus">Reward: ${a.reward.sp} SP</div>`:''}`,e);
+}
+
+/* ===== NOTIFICATIONS ===== */
+function notify(title, msg, type='default') {
+  const notifs = document.getElementById('notifs');
+  if (!notifs) return;
+  const el = document.createElement('div');
+  el.className = `notif ${['achievement','ach'].includes(type)?'ach':type==='quest'?'quest':type==='spin'?'spin':''}`;
+  el.innerHTML = `<div class="notif-title">${title}</div>${msg}`;
+  el.addEventListener('click', ()=>el.remove());
+  notifs.appendChild(el);
+  setTimeout(()=>{ el.style.transition='opacity .4s'; el.style.opacity='0'; setTimeout(()=>el.remove(),400); }, 3500);
+}
+
+/* ===== TABS ===== */
+function initTabs() {
+  // Left
+  document.querySelectorAll('.ltab').forEach(btn => btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.ltab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.ltab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('ltab-'+btn.dataset.ltab).classList.add('active');
+  }));
+  // Mid
+  document.querySelectorAll('.ptab').forEach(btn => btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.ptab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.ptab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('ptab-'+btn.dataset.ptab).classList.add('active');
+    if (btn.dataset.ptab === 'spin') renderSpinUI();
+    if (btn.dataset.ptab === 'abilities') renderAbilitiesUI();
+  }));
+  // Right
+  document.querySelectorAll('.rtab').forEach(btn => btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.rtab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.rtab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('rtab-'+btn.dataset.rtab).classList.add('active');
+    if (btn.dataset.rtab === 'prestige') renderPrestige();
+  }));
+  // Prestige sub-tabs
+  document.querySelectorAll('.prestab').forEach(btn => btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.prestab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.prestab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('prestab-'+btn.dataset.prestab).classList.add('active');
+    if (btn.dataset.prestab === 'voidtree') renderVoidTree();
+    if (btn.dataset.prestab === 'shops') renderShops();
+    if (btn.dataset.prestab === 'rebirths') renderRebirths();
+  }));
+  // Bulk
+  document.querySelectorAll('.bulk').forEach(btn => btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.bulk').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    G.settings.bulk = parseInt(btn.dataset.n);
+    renderBuildings();
+  }));
+}
+
+/* ===== MODAL ===== */
+function showModal(title, body, buttons) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = body;
+  const btns = document.getElementById('modal-btns');
+  btns.innerHTML = '';
+  for (const btn of buttons) {
+    const el = document.createElement('button');
+    el.className = 'mbtn '+(btn.cls||'mbtn-cancel');
+    el.textContent = btn.label;
+    el.addEventListener('click', ()=>{ document.getElementById('modal').classList.add('hidden'); btn.action&&btn.action(); });
+    btns.appendChild(el);
+  }
+  document.getElementById('modal').classList.remove('hidden');
+}

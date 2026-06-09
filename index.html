@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aether Forge</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="game">
+    <header id="header">
+        <div id="game-title"><span class="title-bolt">⚡</span> AETHER FORGE</div>
+        <div id="resource-bar">
+            <div class="res-chip" id="res-aether">
+                <div class="res-orb aether-orb-ico"></div>
+                <div class="res-data">
+                    <div class="res-label">Aether</div>
+                    <div class="res-val" id="aether-display">0</div>
+                    <div class="res-sub" id="cps-display">+0/s</div>
+                </div>
+            </div>
+            <div class="res-chip hidden" id="res-void">
+                <div class="res-orb void-orb-ico"></div>
+                <div class="res-data">
+                    <div class="res-label">Void Shards</div>
+                    <div class="res-val" id="void-display">0</div>
+                </div>
+            </div>
+            <div class="res-chip hidden" id="res-soul">
+                <div class="res-orb soul-orb-ico"></div>
+                <div class="res-data">
+                    <div class="res-label">Soul Crystals</div>
+                    <div class="res-val" id="soul-display">0</div>
+                </div>
+            </div>
+            <div class="res-chip" id="res-tokens">
+                <div class="res-orb token-orb-ico"></div>
+                <div class="res-data">
+                    <div class="res-label">Spin Tokens</div>
+                    <div class="res-val" id="tokens-display">0</div>
+                </div>
+            </div>
+        </div>
+        <div id="header-btns">
+            <button class="hbtn" id="btn-save" title="Save">💾 Save</button>
+            <button class="hbtn" id="btn-export" title="Export">📤</button>
+            <button class="hbtn" id="btn-import" title="Import">📥</button>
+            <button class="hbtn danger" id="btn-wipe" title="Wipe">🗑</button>
+        </div>
+    </header>
+
+    <div id="content">
+        <!-- ===== LEFT PANEL ===== -->
+        <div id="left-panel">
+            <!-- ORB AREA -->
+            <div id="orb-area">
+                <canvas id="orb-canvas"></canvas>
+
+                <div id="orb-stage">
+                    <div id="orb-aura-ring"></div>
+                    <div id="orb-glow-halo"></div>
+
+                    <div id="orb-rings-layer">
+                        <div class="xring xr1"></div>
+                        <div class="xring xr2"></div>
+                        <div class="xring xr3"></div>
+                    </div>
+
+                    <div id="orb-click-target">
+                        <svg id="main-orb" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <radialGradient id="coreG" cx="36%" cy="30%">
+                                    <stop offset="0%" stop-color="#f3e8ff"/>
+                                    <stop offset="35%" stop-color="#a855f7"/>
+                                    <stop offset="70%" stop-color="#6d28d9"/>
+                                    <stop offset="100%" stop-color="#1e0040"/>
+                                </radialGradient>
+                                <radialGradient id="auraG" cx="50%" cy="50%">
+                                    <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.5"/>
+                                    <stop offset="60%" stop-color="#4c1d95" stop-opacity="0.15"/>
+                                    <stop offset="100%" stop-color="#7c3aed" stop-opacity="0"/>
+                                </radialGradient>
+                                <filter id="coreFx">
+                                    <feGaussianBlur stdDeviation="4" result="b"/>
+                                    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                                </filter>
+                                <filter id="outerFx">
+                                    <feGaussianBlur stdDeviation="8"/>
+                                </filter>
+                            </defs>
+                            <!-- Outer aura -->
+                            <circle cx="120" cy="120" r="115" fill="url(#auraG)"/>
+                            <!-- Glow ring -->
+                            <circle cx="120" cy="120" r="95" fill="none" stroke="#7c3aed" stroke-width="1" opacity="0.3" filter="url(#outerFx)"/>
+                            <!-- Main sphere -->
+                            <circle cx="120" cy="120" r="90" fill="url(#coreG)" filter="url(#coreFx)"/>
+                            <!-- Energy rings -->
+                            <ellipse cx="120" cy="120" rx="89" ry="22" fill="none" stroke="#a855f7" stroke-width="2" opacity="0.6" class="sv-ring sr1"/>
+                            <ellipse cx="120" cy="120" rx="75" ry="18" fill="none" stroke="#c084fc" stroke-width="1.5" opacity="0.45" class="sv-ring sr2"/>
+                            <ellipse cx="120" cy="120" rx="55" ry="13" fill="none" stroke="#e879f9" stroke-width="1" opacity="0.35" class="sv-ring sr3"/>
+                            <!-- Highlight -->
+                            <ellipse cx="88" cy="80" rx="28" ry="18" fill="white" opacity="0.13" transform="rotate(-30,88,80)"/>
+                            <!-- Core glow -->
+                            <circle cx="120" cy="120" r="22" fill="#ddd6fe" opacity="0.25" filter="url(#outerFx)"/>
+                            <!-- Star emblem -->
+                            <polygon points="120,96 125,111 141,111 129,121 133,136 120,127 107,136 111,121 99,111 115,111"
+                                fill="#f3e8ff" opacity="0.55" filter="url(#coreFx)"/>
+                            <!-- Inner pulse ring -->
+                            <circle cx="120" cy="120" r="30" fill="none" stroke="#c084fc" stroke-width="2" opacity="0" id="orb-pulse-ring"/>
+                        </svg>
+                        <div id="click-sparks"></div>
+                    </div>
+
+                    <div id="combo-display" class="hidden">
+                        <div id="combo-mult"></div>
+                        <div id="combo-bar-wrap"><div id="combo-bar"></div></div>
+                    </div>
+                </div>
+
+                <div id="orb-metrics">
+                    <div class="metric">
+                        <span class="met-ico">⚡</span>
+                        <span class="met-val" id="click-pow-disp">1</span>
+                        <span class="met-lbl">/click</span>
+                    </div>
+                    <div class="metric-sep"></div>
+                    <div class="metric">
+                        <span class="met-ico">∞</span>
+                        <span class="met-val" id="cps-disp">0</span>
+                        <span class="met-lbl">/s</span>
+                    </div>
+                    <div class="metric-sep"></div>
+                    <div class="metric">
+                        <span class="met-ico">🖱</span>
+                        <span class="met-val" id="clicks-disp">0</span>
+                        <span class="met-lbl">clicks</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Abilities Bar -->
+            <div id="active-abilities-bar">
+                <div class="aab-label">Active</div>
+                <div id="active-slots">
+                    <div class="active-slot empty" data-slot="0"><span>—</span></div>
+                    <div class="active-slot empty" data-slot="1"><span>—</span></div>
+                    <div class="active-slot empty" data-slot="2"><span>—</span></div>
+                </div>
+            </div>
+
+            <!-- Left Lower Tabs -->
+            <div class="ltabs">
+                <button class="ltab active" data-ltab="stats">Stats</button>
+                <button class="ltab" data-ltab="quests">Quests <span class="badge q-badge" id="quest-badge"></span></button>
+                <button class="ltab" data-ltab="log">Log</button>
+            </div>
+            <div id="ltab-stats" class="ltab-panel active"><div id="stats-grid"></div></div>
+            <div id="ltab-quests" class="ltab-panel"><div id="quests-list"></div></div>
+            <div id="ltab-log" class="ltab-panel"><div id="game-log"></div></div>
+        </div>
+
+        <!-- ===== MIDDLE PANEL ===== -->
+        <div id="mid-panel">
+            <div class="ptabs">
+                <button class="ptab active" data-ptab="buildings">Buildings</button>
+                <button class="ptab" data-ptab="upgrades">Upgrades <span class="badge" id="upg-badge"></span></button>
+                <button class="ptab spin-tab" data-ptab="spin">✦ Spin</button>
+                <button class="ptab" data-ptab="abilities">Abilities <span class="badge" id="abil-badge"></span></button>
+            </div>
+
+            <div id="ptab-buildings" class="ptab-panel active">
+                <div id="bulk-bar">
+                    Buy: <button class="bulk active" data-n="1">×1</button>
+                    <button class="bulk" data-n="10">×10</button>
+                    <button class="bulk" data-n="100">×100</button>
+                    <button class="bulk" data-n="0">Max</button>
+                </div>
+                <div id="buildings-list"></div>
+            </div>
+
+            <div id="ptab-upgrades" class="ptab-panel">
+                <div id="upgrades-list"></div>
+            </div>
+
+            <div id="ptab-spin" class="ptab-panel">
+                <div id="spin-ui"></div>
+            </div>
+
+            <div id="ptab-abilities" class="ptab-panel">
+                <div id="abilities-ui"></div>
+            </div>
+        </div>
+
+        <!-- ===== RIGHT PANEL ===== -->
+        <div id="right-panel">
+            <div class="rtabs">
+                <button class="rtab active" data-rtab="skills">Skills</button>
+                <button class="rtab" data-rtab="achievements">Achiev. <span class="badge" id="ach-badge"></span></button>
+                <button class="rtab" data-rtab="prestige">Prestige</button>
+            </div>
+
+            <div id="rtab-skills" class="rtab-panel active">
+                <div id="sp-bar"><span>Skill Points: </span><strong id="sp-val">0</strong></div>
+                <div id="skill-tree"></div>
+            </div>
+
+            <div id="rtab-achievements" class="rtab-panel">
+                <div id="ach-bar"><div id="ach-fill"></div><span id="ach-text">0/0</span></div>
+                <div id="achievements-grid"></div>
+            </div>
+
+            <div id="rtab-prestige" class="rtab-panel">
+                <div id="prestige-tabs">
+                    <button class="prestab active" data-prestab="rebirths">⟳ Rebirth</button>
+                    <button class="prestab" data-prestab="shops">⬥ Shops</button>
+                    <button class="vt-open-btn" onclick="openVoidTree()">🌑 Void Tree</button>
+                </div>
+                <div id="prestab-rebirths" class="prestab-panel active"><div id="rebirth-section"></div></div>
+                <div id="prestab-shops" class="prestab-panel"><div id="shops-section"></div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Void Tree Full-Screen Overlay -->
+<div id="vt-overlay" class="hidden"></div>
+
+<!-- Floating numbers -->
+<div id="float-layer"></div>
+<!-- Notifications -->
+<div id="notifs"></div>
+
+<!-- Spin Overlay -->
+<div id="spin-overlay" class="hidden">
+    <div id="spin-modal">
+        <div id="spin-header"><span id="spin-title">✦ AETHER SPIN</span></div>
+        <div id="spin-cards">
+            <div class="spin-card" id="sc0"><div class="sc-inner"><div class="sc-face sc-front"><span>?</span></div><div class="sc-face sc-back"></div></div></div>
+        </div>
+        <div id="spin-result" class="hidden">
+            <div id="sr-rarity"></div>
+            <div id="sr-icon"></div>
+            <div id="sr-name"></div>
+            <div id="sr-desc"></div>
+            <button id="sr-collect">✦ Collect</button>
+        </div>
+        <button id="spin-close" class="hidden">✕ Close</button>
+    </div>
+</div>
+
+<!-- General Modal -->
+<div id="modal" class="hidden">
+    <div id="modal-box">
+        <h2 id="modal-title"></h2>
+        <div id="modal-body"></div>
+        <div id="modal-btns"></div>
+    </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/prestige.js"></script>
+<script src="js/achievements.js"></script>
+<script src="js/save.js"></script>
+<script src="js/spin.js"></script>
+<script src="js/quests.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
