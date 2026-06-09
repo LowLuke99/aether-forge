@@ -652,6 +652,88 @@ function flySpriteToRealm(b) {
   setTimeout(()=>sprite.remove(), 750);
 }
 
+/* ===== EASTER EGGS ===== */
+const EGG_RAINBOW = ['#ff3b3b','#ff9f1c','#ffe600','#3ddc52','#23c3ff','#7c5cff','#ff5ce0'];
+
+/* A burst of rainbow sparks from the center of the screen + a fading flash. */
+function rainbowStorm() {
+  const layer = document.getElementById('float-layer');
+  if (!layer) return;
+  const cx = window.innerWidth/2, cy = window.innerHeight/2;
+  for (let i = 0; i < 70; i++) {
+    const s = document.createElement('div');
+    const ang = Math.random()*Math.PI*2;
+    const dist = 80 + Math.random()*Math.max(window.innerWidth, window.innerHeight)*0.5;
+    const size = 4 + Math.random()*7;
+    const col = EGG_RAINBOW[i % EGG_RAINBOW.length];
+    const dur = 0.7 + Math.random()*0.7;
+    s.className = Math.random()<0.4 ? 'spark star-spark' : 'spark';
+    s.style.cssText = `position:fixed;width:${size}px;height:${size}px;background:${col};
+      left:${cx}px;top:${cy}px;--tx:${Math.cos(ang)*dist}px;--ty:${Math.sin(ang)*dist}px;
+      --dur:${dur}s;box-shadow:0 0 10px ${col};z-index:2100;`;
+    layer.appendChild(s);
+    setTimeout(()=>s.remove(), dur*1000);
+  }
+  const flash = document.createElement('div');
+  flash.className = 'egg-flash';
+  document.body.appendChild(flash);
+  setTimeout(()=>flash.remove(), 1200);
+}
+
+/* Konami reward: a 30s ×7 production surge (reuses the existing lucky mechanic). */
+let _eggOverdriveReady = true;
+function triggerAetherOverdrive() {
+  if (!_eggOverdriveReady) { notify('😴 Overdrive recharging', 'The Konami spirits need a moment...', 'default'); return; }
+  _eggOverdriveReady = false;
+  setTimeout(()=>{ _eggOverdriveReady = true; }, 60000); // 1-min cooldown
+  G.lucky.active = true;
+  G.lucky.mult = 7;
+  G.lucky.endTime = Date.now() + 30000;
+  notify('🌈 SECRET: AETHER OVERDRIVE!', '×7 production for 30 seconds! The Konami spirits smile upon you.', 'gold');
+  logMsg('✨ Easter egg: Aether Overdrive activated! (×7 for 30s)');
+  rainbowStorm();
+  document.body.classList.add('egg-rainbow');
+  setTimeout(()=>document.body.classList.remove('egg-rainbow'), 5000);
+  updateUI();
+}
+
+/* Title secret: tap the logo 7 times → +7 Spin Tokens. */
+let _titleTaps = 0, _titleTapAt = 0;
+function tapTitleSecret() {
+  const now = Date.now();
+  if (now - _titleTapAt > 1500) _titleTaps = 0;
+  _titleTapAt = now;
+  _titleTaps++;
+  if (_titleTaps >= 7) {
+    _titleTaps = 0;
+    G.spinTokens = (G.spinTokens || 0) + 7;
+    notify('🎰 LUCKY SEVEN!', 'You found the secret — +7 Spin Tokens!', 'gold');
+    logMsg('✨ Easter egg: Lucky Seven — +7 Spin Tokens!');
+    rainbowStorm();
+    updateTokenDisplay();
+  }
+}
+
+/* Wire up the easter-egg listeners (called once from init). */
+const KONAMI_SEQ = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+let _konamiPos = 0;
+function initEasterEggs() {
+  window.addEventListener('keydown', e => {
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (key === KONAMI_SEQ[_konamiPos]) {
+      _konamiPos++;
+      if (_konamiPos === KONAMI_SEQ.length) { _konamiPos = 0; triggerAetherOverdrive(); }
+    } else {
+      _konamiPos = (key === KONAMI_SEQ[0]) ? 1 : 0;
+    }
+  });
+  const title = document.getElementById('game-title');
+  if (title) { title.style.cursor = 'pointer'; title.addEventListener('click', tapTitleSecret); }
+  // Hidden hint for the curious
+  console.log('%c⚡ Aether Forge %c— psst... the old gamers know the code. ↑↑↓↓←→←→ B A',
+    'color:#a855f7;font-weight:900;font-size:14px', 'color:#7070a8;font-style:italic');
+}
+
 /* ===== TOOLTIPS ===== */
 let tooltipEl = null;
 function showTooltip(html, e) {

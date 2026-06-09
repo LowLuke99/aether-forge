@@ -19,6 +19,9 @@ function init() {
   // Orb click
   document.getElementById('orb-click-target').addEventListener('click', handleOrbClick);
 
+  // Hidden easter eggs (Konami code + title secret)
+  initEasterEggs();
+
   // Header buttons
   document.getElementById('btn-save').addEventListener('click', saveGame);
   document.getElementById('btn-export').addEventListener('click', exportSave);

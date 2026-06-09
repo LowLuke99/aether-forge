@@ -359,6 +359,15 @@ html, body { width:100%; height:100%; background:var(--bg); color:var(--text);
 @keyframes tabBump { 0%,100%{transform:scale(1);} 40%{transform:scale(1.25);} }
 .ltab.tab-bump { animation:tabBump .3s ease; }
 
+/* ===== EASTER EGG (Konami / title secret) ===== */
+.egg-flash { position:fixed; inset:0; z-index:2050; pointer-events:none; mix-blend-mode:screen;
+    background:conic-gradient(from 0deg, #ff3b3b,#ff9f1c,#ffe600,#3ddc52,#23c3ff,#7c5cff,#ff5ce0,#ff3b3b);
+    opacity:0; animation:eggFlash 1.2s ease forwards; }
+@keyframes eggFlash { 0%{opacity:0;} 15%{opacity:0.35;} 100%{opacity:0;} }
+/* While Overdrive is active, the whole UI subtly cycles through hues */
+body.egg-rainbow #game { animation:eggHue 2s linear infinite; }
+@keyframes eggHue { from{filter:hue-rotate(0deg);} to{filter:hue-rotate(360deg);} }
+
 /* ===== REALM SHOWCASE ===== */
 #ltab-realm { overflow-y:auto; }
 #realm-view { padding:8px; display:flex; flex-direction:column; gap:9px; }

@@ -8,6 +8,13 @@ Each entry should map to one or more git commits.
 
 ## [Unreleased]
 
+### Added — Easter eggs (2026-06-09)
+- **Konami code** (↑↑↓↓←→←→ B A) → "🌈 Aether Overdrive": ×7 production for 30s (reuses
+  the `G.lucky` mechanic), rainbow spark storm + screen hue-cycle, 1-minute cooldown.
+- **Title secret:** tap the "⚡ AETHER FORGE" logo 7× quickly → +7 Spin Tokens.
+- Hidden console hint on load. (`initEasterEggs` / `triggerAetherOverdrive` / `tapTitleSecret`
+  in `js/ui.js`, wired from `init` in `js/main.js`; `.egg-flash` / `.egg-rainbow` CSS.)
+
 ### Added — Balance, building hype, Realm showcase & content (2026-06-09)
 - **Balance: milestone production bonuses.** Each building now gains **×2 production**
   at owned counts 10/25/50/100/150/200 (`calcBuildingMilestoneMult` in `js/game.js`); the
