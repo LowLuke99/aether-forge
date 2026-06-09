@@ -12,6 +12,9 @@ Each entry should map to one or more git commits.
 - **Konami code** (↑↑↓↓←→←→ B A) → "🌈 Aether Overdrive": ×7 production for 30s (reuses
   the `G.lucky` mechanic), rainbow spark storm + screen hue-cycle, 1-minute cooldown.
 - **Title secret:** tap the "⚡ AETHER FORGE" logo 7× quickly → +7 Spin Tokens.
+- **Secret friend code:** type **`cohen`** anywhere → "👑 Cohen's Blessing": gold banner,
+  ~10 min of production as instant Aether + 3 Spin Tokens (`SECRET_WORDS` map / `triggerCohenEgg`
+  in `js/ui.js`; extensible — add more words to the map).
 - Hidden console hint on load. (`initEasterEggs` / `triggerAetherOverdrive` / `tapTitleSecret`
   in `js/ui.js`, wired from `init` in `js/main.js`; `.egg-flash` / `.egg-rainbow` CSS.)
 

@@ -697,6 +697,42 @@ function triggerAetherOverdrive() {
   updateUI();
 }
 
+/* Secret friend code: type "cohen" → personalized shout-out + a generous Aether gift. */
+let _cohenReady = true;
+function triggerCohenEgg() {
+  if (!_cohenReady) return;
+  _cohenReady = false;
+  setTimeout(()=>{ _cohenReady = true; }, 8000); // brief cooldown vs. accidental spam
+
+  const bonus = Math.max(1000, calcCPS() * 600); // ~10 minutes of production, min 1K
+  G.aether += bonus;
+  G.totalAether += bonus;
+  G.spinTokens = (G.spinTokens || 0) + 3;
+
+  notify("👑 COHEN'S BLESSING!", `The legend himself appears — +${fmt(bonus)} Aether & +3 Spin Tokens!`, 'gold');
+  logMsg(`✨ Secret friend code: COHEN! +${fmt(bonus)} Aether, +3 Spin Tokens`);
+  rainbowStorm();
+
+  const banner = document.createElement('div');
+  banner.className = 'unlock-banner';
+  banner.style.setProperty('--bc', '#ffd700');
+  banner.innerHTML = `
+    <div class="ub-shimmer"></div>
+    <div class="ub-icon ub-emoji">👑</div>
+    <div class="ub-text">
+      <div class="ub-kicker">⭐ SECRET FRIEND CODE</div>
+      <div class="ub-name">Hail, Cohen!</div>
+    </div>`;
+  document.body.appendChild(banner);
+  setTimeout(()=>banner.classList.add('ub-out'), 2700);
+  setTimeout(()=>banner.remove(), 3300);
+
+  document.body.classList.add('egg-rainbow');
+  setTimeout(()=>document.body.classList.remove('egg-rainbow'), 4500);
+  updateTokenDisplay();
+  updateUI();
+}
+
 /* Title secret: tap the logo 7 times → +7 Spin Tokens. */
 let _titleTaps = 0, _titleTapAt = 0;
 function tapTitleSecret() {
@@ -715,17 +751,29 @@ function tapTitleSecret() {
 }
 
 /* Wire up the easter-egg listeners (called once from init). */
+/* Secret words: type the word anywhere to trigger. */
+const SECRET_WORDS = { 'cohen': triggerCohenEgg };
+let _wordBuf = '';
+
 const KONAMI_SEQ = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
 let _konamiPos = 0;
 function initEasterEggs() {
   window.addEventListener('keydown', e => {
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    // Konami sequence
     if (key === KONAMI_SEQ[_konamiPos]) {
       if (key.startsWith('Arrow')) e.preventDefault(); // don't scroll the page mid-combo
       _konamiPos++;
       if (_konamiPos === KONAMI_SEQ.length) { _konamiPos = 0; triggerAetherOverdrive(); }
     } else {
       _konamiPos = (key === KONAMI_SEQ[0]) ? 1 : 0;
+    }
+    // Typed secret words
+    if (/^[a-z]$/.test(key)) {
+      _wordBuf = (_wordBuf + key).slice(-16);
+      for (const word in SECRET_WORDS) {
+        if (_wordBuf.endsWith(word)) { _wordBuf = ''; SECRET_WORDS[word](); break; }
+      }
     }
   });
   const title = document.getElementById('game-title');
