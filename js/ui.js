@@ -721,6 +721,7 @@ function initEasterEggs() {
   window.addEventListener('keydown', e => {
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (key === KONAMI_SEQ[_konamiPos]) {
+      if (key.startsWith('Arrow')) e.preventDefault(); // don't scroll the page mid-combo
       _konamiPos++;
       if (_konamiPos === KONAMI_SEQ.length) { _konamiPos = 0; triggerAetherOverdrive(); }
     } else {
