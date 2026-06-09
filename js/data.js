@@ -4,7 +4,7 @@ const BUILDINGS = [
     id: 'aetherCrystal', name: 'Aether Crystal',
     desc: 'A small crystal that slowly radiates pure aetheric energy.',
     flavor: '"Every journey begins with a single spark."',
-    baseCost: 15, baseCps: 0.1, color: '#a855f7',
+    baseCost: 15, baseCps: 0.15, color: '#a855f7',
     icon: `<svg viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">
       <defs><radialGradient id="cg1" cx="40%" cy="30%"><stop offset="0%" stop-color="#e9d5ff"/><stop offset="100%" stop-color="#6d28d9"/></radialGradient></defs>
       <polygon points="25,4 38,16 35,38 15,38 12,16" fill="url(#cg1)" stroke="#a855f7" stroke-width="1.5"/>
@@ -18,7 +18,7 @@ const BUILDINGS = [
     id: 'manaVent', name: 'Mana Vent',
     desc: 'A natural fissure leaking raw mana from deep ley lines.',
     flavor: '"The earth itself breathes magic."',
-    baseCost: 100, baseCps: 0.5, color: '#7c3aed',
+    baseCost: 100, baseCps: 0.6, color: '#7c3aed',
     icon: `<svg viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">
       <defs><linearGradient id="vg1" x1="0%" y1="100%" x2="0%" y2="0%"><stop offset="0%" stop-color="#4c1d95"/><stop offset="100%" stop-color="#a855f7" stop-opacity="0"/></linearGradient></defs>
       <ellipse cx="25" cy="42" rx="14" ry="4" fill="#2e1065" stroke="#7c3aed" stroke-width="1.5"/>
@@ -649,7 +649,21 @@ const UPGRADES = [
   { id:'cu9', name:'Genesis Touch', type:'click', icon:'🌟',
     desc:'Your touch ignites whole universes of energy.',
     effect:'Click power ×25', mult:25, target:'click',
-    cost:1e17, trigger:{ type:'aether', amount:1e17 } }
+    cost:1e17, trigger:{ type:'aether', amount:1e17 } },
+
+  /* --- SYNERGY UPGRADES (scale with how many distinct buildings you own) --- */
+  { id:'syn1', name:'Convergent Realm', type:'synergy', icon:'🕸️',
+    desc:'A diverse forge resonates as a single living system.',
+    effect:'+2% all production per distinct building owned', per:0.02, target:'synergy',
+    cost:1e9, trigger:{ type:'aether', amount:1e9 } },
+  { id:'syn2', name:'Unified Field', type:'synergy', icon:'🧩',
+    desc:'Bind every structure type into one unified aetheric field.',
+    effect:'+4% all production per distinct building owned', per:0.04, target:'synergy',
+    cost:1e15, trigger:{ type:'aether', amount:1e15 } },
+  { id:'syn3', name:'Grand Design', type:'synergy', icon:'🛐',
+    desc:'The whole realm becomes greater than the sum of its parts.',
+    effect:'+8% all production per distinct building owned', per:0.08, target:'synergy',
+    cost:1e22, trigger:{ type:'aether', amount:1e22 } }
 ];
 
 /* ===== SKILLS ===== */
@@ -917,6 +931,58 @@ const ACHIEVEMENTS = [
     trigger:{ type:'building', id:'realityCore', count:10 }, reward:{ sp:2 } },
   { id:'b_rc3', name:'God of Reality', icon:'🌟', desc:'Own 25 Reality Cores.',
     trigger:{ type:'building', id:'realityCore', count:25 }, reward:{ sp:5 } },
+
+  /* Building: Chrono Spindle */
+  { id:'b_cs1', name:'Timekeeper', icon:'⏳', desc:'Own 1 Chrono Spindle.',
+    trigger:{ type:'building', id:'chronoSpindle', count:1 } },
+  { id:'b_cs2', name:'Hourbinder', icon:'⏱️', desc:'Own 10 Chrono Spindles.',
+    trigger:{ type:'building', id:'chronoSpindle', count:10 }, reward:{ sp:2 } },
+  { id:'b_cs3', name:'Eternity Weaver', icon:'♾️', desc:'Own 50 Chrono Spindles.',
+    trigger:{ type:'building', id:'chronoSpindle', count:50 }, reward:{ sp:3 } },
+
+  /* Building: Astral Weave */
+  { id:'b_aw1', name:'Fate Spinner', icon:'🧵', desc:'Own 1 Astral Weave.',
+    trigger:{ type:'building', id:'astralWeave', count:1 } },
+  { id:'b_aw2', name:'Loom Keeper', icon:'🪡', desc:'Own 10 Astral Weaves.',
+    trigger:{ type:'building', id:'astralWeave', count:10 }, reward:{ sp:2 } },
+  { id:'b_aw3', name:'Destiny Tailor', icon:'🌹', desc:'Own 50 Astral Weaves.',
+    trigger:{ type:'building', id:'astralWeave', count:50 }, reward:{ sp:3 } },
+
+  /* Building: Quantum Singularity */
+  { id:'b_qs1', name:'Event Horizon', icon:'🕳️', desc:'Own 1 Quantum Singularity.',
+    trigger:{ type:'building', id:'quantumSingularity', count:1 } },
+  { id:'b_qs2', name:'Singularity Cluster', icon:'⚫', desc:'Own 10 Quantum Singularities.',
+    trigger:{ type:'building', id:'quantumSingularity', count:10 }, reward:{ sp:3 } },
+  { id:'b_qs3', name:'Black Hole Sovereign', icon:'🌀', desc:'Own 50 Quantum Singularities.',
+    trigger:{ type:'building', id:'quantumSingularity', count:50 }, reward:{ sp:4 } },
+
+  /* Building: Empyrean Throne */
+  { id:'b_et1', name:'Throne Claimant', icon:'👑', desc:'Own 1 Empyrean Throne.',
+    trigger:{ type:'building', id:'empyreanThrone', count:1 } },
+  { id:'b_et2', name:'Divine Court', icon:'🏛️', desc:'Own 10 Empyrean Thrones.',
+    trigger:{ type:'building', id:'empyreanThrone', count:10 }, reward:{ sp:3 } },
+  { id:'b_et3', name:'God-Emperor', icon:'🌅', desc:'Own 50 Empyrean Thrones.',
+    trigger:{ type:'building', id:'empyreanThrone', count:50 }, reward:{ sp:5 } },
+
+  /* Building: Genesis Engine */
+  { id:'b_ge1', name:'World-Smith', icon:'🌱', desc:'Own 1 Genesis Engine.',
+    trigger:{ type:'building', id:'genesisEngine', count:1 } },
+  { id:'b_ge2', name:'Universe Factory', icon:'🏭', desc:'Own 10 Genesis Engines.',
+    trigger:{ type:'building', id:'genesisEngine', count:10 }, reward:{ sp:4 } },
+  { id:'b_ge3', name:'The Creator', icon:'☀️', desc:'Own 50 Genesis Engines.',
+    trigger:{ type:'building', id:'genesisEngine', count:50 }, reward:{ sp:6 } },
+
+  /* Late-game production / mastery */
+  { id:'p11', name:'Sextillionaire', icon:'🌌', desc:'Generate 1 Sx Aether total.',
+    trigger:{ type:'totalAether', amount:1e21 }, reward:{ sp:6 } },
+  { id:'p12', name:'Beyond Infinity', icon:'∞', desc:'Generate 1 Oc Aether total.',
+    trigger:{ type:'totalAether', amount:1e27 }, reward:{ sp:8 } },
+  { id:'r6', name:'Aether Singularity', icon:'🕳️', desc:'Reach 1T Aether/s.',
+    trigger:{ type:'cps', amount:1e12 }, reward:{ sp:4 } },
+  { id:'r7', name:'Reality Overflow', icon:'🌠', desc:'Reach 1Qa Aether/s.',
+    trigger:{ type:'cps', amount:1e15 }, reward:{ sp:6 } },
+  { id:'sp8', name:'Grand Architect', icon:'🏗️', desc:'Own at least 10 of every building.',
+    trigger:{ type:'allBuildings', count:10 }, reward:{ sp:10 } },
 
   /* Prestige */
   { id:'pr1', name:'First Death', icon:'💀', desc:'Perform your first Rebirth.',

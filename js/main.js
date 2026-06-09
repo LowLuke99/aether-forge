@@ -39,6 +39,7 @@ function init() {
 
   // Initial renders
   renderBuildings();
+  renderRealm();
   renderUpgrades();
   renderSkillTree();
   renderAchievements();

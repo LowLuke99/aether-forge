@@ -8,6 +8,28 @@ Each entry should map to one or more git commits.
 
 ## [Unreleased]
 
+### Added — Balance, building hype, Realm showcase & content (2026-06-09)
+- **Balance: milestone production bonuses.** Each building now gains **×2 production**
+  at owned counts 10/25/50/100/150/200 (`calcBuildingMilestoneMult` in `js/game.js`); the
+  card's progress bar fills toward the next one. Crossing a tier fires a celebration. Slight
+  early-game bump to the two cheapest buildings' `baseCps`. Tooltip shows the milestone bonus.
+- **Building cards overhauled.** Larger, taller cards themed to each building's own color
+  (per-card `--bc`): colored glow behind a bigger 64px icon, owned-state pulse + accent rail,
+  prominent colored count, and a ×N milestone badge. (`renderBuildings`/`updateBuildingUI`, CSS.)
+- **Buy & unlock animations.** Every purchase pops the icon + spark burst + floating "+N".
+  The **first** of a building triggers a center **"⚡ NEW STRUCTURE UNLOCKED"** banner and a
+  sprite that flies to the Realm tab. (`unlockBuilding`, `buildingBuyFeedback`,
+  `buildingMilestoneCelebrate`, `flySpriteToRealm` in `js/ui.js`.)
+- **Realm showcase tab.** New left-panel **Realm** tab (Cookie-Clicker style): each owned
+  building shows as a growing cluster of animated mini-sprites with count + CPS share.
+  (`renderRealm` in `js/ui.js`; tab markup in `index.html`.)
+- **More content:**
+  - Achievements for all 5 new buildings (own 1/10/50 each), plus higher production/CPS tiers
+    and a "own 10 of every building" goal. (`ACHIEVEMENTS` in `js/data.js`.)
+  - New SP milestones: 1T/s, 1Qa/s, all-15-buildings, any-building-to-100. (`MILESTONES`.)
+  - **Synergy upgrades** (new `type:'synergy'`): +2/4/8% all production *per distinct building
+    owned* — rewards a broad realm. (`calcGlobalMult` + `UPGRADES` in `js/data.js`.)
+
 ### Added — Content expansion (2026-06-09)
 - **5 new high-tier buildings** (continuing the cost/CPS curve past Reality Core),
   each with a custom animated inline-SVG icon in a fresh color palette:

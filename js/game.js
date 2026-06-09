@@ -87,11 +87,31 @@ function calcCPS() {
   return total;
 }
 
+/* Owned-count milestones that each grant a ×2 production bonus to that building.
+   The building card's progress bar fills toward the next one of these. */
+const BUILDING_MILESTONES = [10, 25, 50, 100, 150, 200];
+
+/* How many ×2 bonuses a given owned count has earned (and the total multiplier). */
+function calcBuildingMilestoneMult(id) {
+  const count = G.buildings[id] || 0;
+  let m = 1;
+  for (const t of BUILDING_MILESTONES) { if (count >= t) m *= 2; }
+  return m;
+}
+
+/* The next milestone threshold not yet reached (or null once all are earned). */
+function nextBuildingMilestone(id) {
+  const count = G.buildings[id] || 0;
+  return BUILDING_MILESTONES.find(t => count < t) || null;
+}
+
 function calcBuildingMult(id) {
   let mult = 1;
   for (const u of UPGRADES) {
     if (u.target === id && G.upgrades[u.id]) mult *= u.mult;
   }
+  // Owned-count milestone bonus (×2 per threshold reached)
+  mult *= calcBuildingMilestoneMult(id);
   if (hasSkill('a3')) mult *= 1.08;
   if (hasSkill('a6')) mult *= 1.25;
   if (hasSkill('al3')) mult *= 1.12;
@@ -108,10 +128,23 @@ function calcBuildingMult(id) {
   return mult;
 }
 
+/* Number of distinct building types with at least one owned (for synergy upgrades). */
+function distinctBuildingTypes() {
+  let n = 0;
+  for (const b of BUILDINGS) if ((G.buildings[b.id] || 0) > 0) n++;
+  return n;
+}
+
 function calcGlobalMult() {
   let mult = 1;
+  let synTypes = -1;
   for (const u of UPGRADES) {
-    if (u.target === 'global' && G.upgrades[u.id]) mult *= u.mult;
+    if (!G.upgrades[u.id]) continue;
+    if (u.target === 'global') mult *= u.mult;
+    else if (u.type === 'synergy') {
+      if (synTypes < 0) synTypes = distinctBuildingTypes();
+      mult *= 1 + u.per * synTypes;
+    }
   }
   for (const item of VOID_SHOP) {
     if ((item.type === 'cps' || item.type === 'cps_mult') && G.prestige.voidShopBought[item.id]) {
@@ -341,11 +374,27 @@ function buyBuilding(id, n) {
   if (n <= 0) return;
   const cost = buildingCost(id, G.buildings[id]||0, n);
   if (G.aether < cost) return;
+  const prev = G.buildings[id] || 0;
   G.aether -= cost;
-  G.buildings[id] = (G.buildings[id]||0) + n;
-  logMsg(`Built ${n>1?n+'× ':''}${BUILDINGS.find(b=>b.id===id).name}`);
+  G.buildings[id] = prev + n;
+  const newCount = G.buildings[id];
+  const b = BUILDINGS.find(x => x.id === id);
+  logMsg(`Built ${n>1?n+'× ':''}${b.name}`);
   updateBuildingUI(id);
   checkUpgradesAvailable();
+  if (typeof renderRealm === 'function') renderRealm();
+
+  // First-ever of this building → big unlock moment
+  if (prev === 0 && typeof unlockBuilding === 'function') {
+    unlockBuilding(b);
+  } else if (typeof buildingBuyFeedback === 'function') {
+    buildingBuyFeedback(b, n);
+  }
+  // Crossed a production milestone (×2 bonus) during this purchase → celebrate
+  const crossed = BUILDING_MILESTONES.find(t => prev < t && newCount >= t);
+  if (crossed && typeof buildingMilestoneCelebrate === 'function') {
+    buildingMilestoneCelebrate(b, crossed, calcBuildingMilestoneMult(id));
+  }
 }
 
 /* ===== BUY UPGRADE ===== */
@@ -425,6 +474,10 @@ const MILESTONES = [
   { id:'m10', name:'Rebirth Ready', desc:'Generate 1M Aether total', check:()=>G.totalAether>=1e6, sp:0 },
   { id:'m11', name:'Combo Master', desc:'Reach 5× combo', check:()=>(G._maxCombo||0)>=5, sp:2 },
   { id:'m12', name:'Spin 5 Times', desc:'Spin 5 times', check:()=>(G.spinsTotal||0)>=5, sp:2 },
+  { id:'m13', name:'1T/s Production', desc:'Reach 1T Aether/s', check:()=>calcCPS()>=1e12, sp:10 },
+  { id:'m14', name:'1Qa/s Production', desc:'Reach 1Qa Aether/s', check:()=>calcCPS()>=1e15, sp:15 },
+  { id:'m15', name:'Realm of 15', desc:'Own all 15 buildings', check:()=>BUILDINGS.every(b=>(G.buildings[b.id]||0)>=1), sp:5 },
+  { id:'m16', name:'Milestone Hunter', desc:'Get any building to 100', check:()=>BUILDINGS.some(b=>(G.buildings[b.id]||0)>=100), sp:8 },
 ];
 
 function checkMilestones() {

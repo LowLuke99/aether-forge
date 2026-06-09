@@ -8,14 +8,21 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done
 ---
 
 ## 🎯 Next up (content keeps pace with the 5 new buildings)
-- [ ] **Achievements** for the new buildings (own 1 / 50 / 100 of each, "Own all 15
-      buildings", reach 1T/s, 1Qa/s production milestones). → `js/data.js` `ACHIEVEMENTS`.
-- [ ] **Milestone Skill-Point rewards** for the new production tiers (1Qa/s, 1Qi/s)
-      → `MILESTONES` in `js/game.js`.
+- [x] **Achievements** for the new buildings (own 1/10/50 each) + higher production/CPS
+      tiers + "own 10 of every building". → `js/data.js` `ACHIEVEMENTS`. (2026-06-09)
+- [x] **Milestone Skill-Point rewards** for the new production tiers (1T/s, 1Qa/s, all-15,
+      any-to-100). → `MILESTONES` in `js/game.js`. (2026-06-09)
+- [x] **Building milestone production bonuses** (×2 at 10/25/50/100/150/200) — major
+      mid/late balance lever. `calcBuildingMilestoneMult` in `js/game.js`. (2026-06-09)
+- [x] **Realm showcase** + buy/unlock animations + themed building cards. (2026-06-09)
+- [x] **Synergy upgrades** scaling with distinct buildings owned. (2026-06-09)
 - [ ] **Quests** that reference the new buildings so they appear in rotation
       → check `js/quests.js` generation pool.
 - [ ] Verify **prestige scaling** (rebirth gain, Void Tree) still feels right now that
-      end-game production is much higher → `js/prestige.js`.
+      end-game production is much higher (milestone bonuses make late-game CPS much larger)
+      → `js/prestige.js`.
+- [ ] **Perf:** `renderRealm()` rebuilds all sprite SVGs on every buy; if late-game janky,
+      switch to incremental sprite add (the `.realm-sprite.pop` CSS is already in place).
 
 ## ✨ Polish / visual
 - [ ] Add a subtle **per-building unlock flash** the first time each new building is

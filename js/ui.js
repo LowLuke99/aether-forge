@@ -245,22 +245,25 @@ function renderBuildings() {
     const canAfford = G.aether >= cost;
     const bCps = count > 0 ? b.baseCps * count * calcBuildingMult(b.id) * calcGlobalMult() : 0;
 
-    const nextMilestone = [1,10,25,50,100].find(m => count < m) || 200;
-    const prevMilestone = [0,1,10,25,50,100].reverse().find(m => count >= m) || 0;
+    const nextMilestone = [1,10,25,50,100,150,200].find(m => count < m) || 250;
+    const prevMilestone = [0,1,10,25,50,100,150,200].reverse().find(m => count >= m) || 0;
     const milePct = prevMilestone === nextMilestone ? 100 : ((count - prevMilestone) / (nextMilestone - prevMilestone)) * 100;
 
+    const mileMult = calcBuildingMilestoneMult(b.id);
     const card = document.createElement('div');
-    card.className = `building-card ${canAfford?'can-afford':'cant-afford'}`;
+    card.className = `building-card ${canAfford?'can-afford':'cant-afford'} ${count>0?'owned':''}`;
     card.id = 'bcard-' + b.id;
+    card.style.setProperty('--bc', b.color);
     card.innerHTML = `
-      <div class="b-icon" style="border-color:${b.color}44">${b.icon}</div>
+      <div class="b-glow"></div>
+      <div class="b-icon">${b.icon}<span class="b-mile-badge"${mileMult>1?'':' style="display:none"'}>×${mileMult}</span></div>
       <div class="b-info">
         <div class="b-name">${b.name}</div>
         <div class="b-desc">${b.desc}</div>
         ${count > 0 ? `<div class="b-rate">+${fmt(bCps)}/s</div>` : ''}
       </div>
       <div class="b-right">
-        <div class="b-count" style="color:${b.color}">${count}</div>
+        <div class="b-count">${count}</div>
         <div class="b-cost">${G.settings.bulk===0?'Max ':(G.settings.bulk>1?'×'+n+' ':'')}${fmt(cost)} ◈</div>
       </div>
       <div class="b-milestone-bar"><div class="b-milestone-fill" style="width:${milePct}%"></div></div>`;
@@ -268,7 +271,7 @@ function renderBuildings() {
     card.addEventListener('click', () => {
       buyBuilding(b.id, G.settings.bulk);
       card.classList.add('buy-flash');
-      setTimeout(()=>card.classList.remove('buy-flash'), 300);
+      setTimeout(()=>card.classList.remove('buy-flash'), 360);
     });
     card.addEventListener('mouseenter', e=>showBuildingTooltip(b, e));
     card.addEventListener('mouseleave', hideTooltip);
@@ -287,10 +290,23 @@ function updateBuildingUI(id) {
   const bCps = count>0 ? b.baseCps*count*calcBuildingMult(b.id)*calcGlobalMult() : 0;
   card.querySelector('.b-count').textContent = count;
   card.querySelector('.b-cost').textContent = (G.settings.bulk===0?'Max ':(G.settings.bulk>1?'×'+n+' ':''))+fmt(cost)+' ◈';
+  if (count > 0) card.classList.add('owned');
   const rateEl = card.querySelector('.b-rate');
   if (count > 0) {
     if (rateEl) rateEl.textContent = '+'+fmt(bCps)+'/s';
     else { const r=document.createElement('div'); r.className='b-rate'; r.textContent='+'+fmt(bCps)+'/s'; card.querySelector('.b-info').appendChild(r); }
+  }
+  // Milestone progress bar + ×N badge
+  const nextMile = [1,10,25,50,100,150,200].find(m => count < m) || 250;
+  const prevMile = [0,1,10,25,50,100,150,200].reverse().find(m => count >= m) || 0;
+  const milePct = prevMile === nextMile ? 100 : ((count - prevMile) / (nextMile - prevMile)) * 100;
+  const fill = card.querySelector('.b-milestone-fill');
+  if (fill) fill.style.width = milePct + '%';
+  const mileMult = calcBuildingMilestoneMult(id);
+  const badge = card.querySelector('.b-mile-badge');
+  if (badge) {
+    badge.textContent = '×' + mileMult;
+    badge.style.display = mileMult > 1 ? '' : 'none';
   }
 }
 
@@ -302,6 +318,44 @@ function updateBuildingAffordability() {
     if (G.aether >= cost) { card.classList.remove('cant-afford'); card.classList.add('can-afford'); }
     else { card.classList.add('cant-afford'); card.classList.remove('can-afford'); }
   }
+}
+
+/* ===== REALM SHOWCASE ===== */
+/* How many sprites to actually render for a given owned count (capped, laddered). */
+function realmSpriteCount(count) {
+  if (count <= 12) return count;
+  if (count <= 50) return 12 + Math.floor((count - 12) / 4);   // up to ~21
+  if (count <= 100) return 21 + Math.floor((count - 50) / 8);  // up to ~27
+  return Math.min(34, 27 + Math.floor((count - 100) / 20));
+}
+
+function renderRealm() {
+  const view = document.getElementById('realm-view');
+  if (!view) return;
+  const owned = BUILDINGS.filter(b => (G.buildings[b.id] || 0) > 0);
+  if (owned.length === 0) {
+    view.innerHTML = `<div class="realm-empty">Your realm is empty.<br>Buy a building to populate it!</div>`;
+    return;
+  }
+  const totalCps = calcCPS();
+  view.innerHTML = owned.map(b => {
+    const count = G.buildings[b.id] || 0;
+    const sprites = realmSpriteCount(count);
+    const bCps = b.baseCps * count * calcBuildingMult(b.id) * calcGlobalMult();
+    const share = totalCps > 0 ? Math.round((bCps / totalCps) * 100) : 0;
+    let cells = '';
+    for (let i = 0; i < sprites; i++) {
+      cells += `<div class="realm-sprite" style="animation-delay:${(i % 8) * 0.18}s">${b.icon}</div>`;
+    }
+    return `<div class="realm-row" style="--bc:${b.color}">
+      <div class="realm-head">
+        <span class="realm-name">${b.name}</span>
+        <span class="realm-count">×${count}</span>
+      </div>
+      <div class="realm-sprites">${cells}</div>
+      <div class="realm-stat">+${fmt(bCps)}/s · ${share}% of total</div>
+    </div>`;
+  }).join('');
 }
 
 /* ===== UPGRADES ===== */
@@ -318,7 +372,8 @@ function renderUpgrades() {
   for (const u of available) {
     const canAfford = G.aether >= u.cost;
     const card = document.createElement('div');
-    card.className = `upgrade-card ${u.type==='click'?'click-type':u.type==='global'?'global-type':''} ${canAfford?'':'cant-afford'}`;
+    const typeCls = u.type==='click'?'click-type':u.type==='global'?'global-type':u.type==='synergy'?'synergy-type':'';
+    card.className = `upgrade-card ${typeCls} ${canAfford?'':'cant-afford'}`;
     card.innerHTML = `
       <div class="ug-head"><div class="ug-ico">${u.icon}</div><div class="ug-name">${u.name}</div></div>
       <div class="ug-desc">${u.desc}</div>
@@ -489,6 +544,114 @@ function spawnParticles(e) {
   }
 }
 
+/* ===== BUILDING BUY / UNLOCK EFFECTS ===== */
+
+/* Fire a quick spark burst from the center of any on-screen element. */
+function spawnElementSparks(el, color, n=8) {
+  if (!el) return;
+  const layer = document.getElementById('float-layer');
+  if (!layer) return;
+  const r = el.getBoundingClientRect();
+  const cx = r.left + r.width/2, cy = r.top + r.height/2;
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('div');
+    const ang = Math.random()*Math.PI*2;
+    const dist = 22 + Math.random()*38;
+    const size = 3 + Math.random()*4;
+    const col = color || SPARK_COLORS[Math.floor(Math.random()*SPARK_COLORS.length)];
+    const dur = 0.4 + Math.random()*0.35;
+    s.className = 'spark';
+    s.style.cssText = `position:fixed;width:${size}px;height:${size}px;background:${col};
+      left:${cx}px;top:${cy}px;--tx:${Math.cos(ang)*dist}px;--ty:${Math.sin(ang)*dist}px;
+      --dur:${dur}s;box-shadow:0 0 6px ${col};z-index:1200;`;
+    layer.appendChild(s);
+    setTimeout(()=>s.remove(), dur*1000);
+  }
+}
+
+/* Floating "+N" label above a building card on purchase. */
+function spawnCardFloat(card, text, color) {
+  const layer = document.getElementById('float-layer');
+  if (!layer || !card) return;
+  const r = card.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'float-num';
+  el.textContent = text;
+  el.style.cssText = `left:${r.right-46}px;top:${r.top+8}px;color:${color||'#fde68a'};`;
+  layer.appendChild(el);
+  setTimeout(()=>el.remove(), 1100);
+}
+
+/* Per-buy feedback (non-first purchase): spark burst on the icon + floating +N. */
+function buildingBuyFeedback(b, n) {
+  const card = document.getElementById('bcard-' + b.id);
+  if (!card) return;
+  const icon = card.querySelector('.b-icon');
+  spawnElementSparks(icon, b.color, 7);
+  spawnCardFloat(card, '+' + n, b.color);
+}
+
+/* Crossing a ×2 production milestone — celebrate with a notify + glow pulse. */
+function buildingMilestoneCelebrate(b, threshold, mult) {
+  const card = document.getElementById('bcard-' + b.id);
+  if (card) {
+    card.classList.add('buy-flash');
+    setTimeout(()=>card.classList.remove('buy-flash'), 360);
+    spawnElementSparks(card.querySelector('.b-icon'), b.color, 14);
+  }
+  notify('★ Milestone!', `${b.name} ×${threshold} — production ×2 (now ×${mult})`, 'milestone');
+  logMsg(`${b.name} reached ${threshold} — production ×2!`);
+}
+
+/* First-ever acquisition: full "NEW STRUCTURE UNLOCKED" banner + sprite flies to Realm. */
+function unlockBuilding(b) {
+  const card = document.getElementById('bcard-' + b.id);
+  if (card) {
+    card.classList.add('just-unlocked');
+    setTimeout(()=>card.classList.remove('just-unlocked'), 1200);
+    spawnElementSparks(card.querySelector('.b-icon'), b.color, 16);
+  }
+  notify('⚡ New Structure!', `${b.name} unlocked — ${b.desc}`, 'milestone');
+  logMsg(`Unlocked new structure: ${b.name}`);
+
+  // Center banner
+  const banner = document.createElement('div');
+  banner.className = 'unlock-banner';
+  banner.style.setProperty('--bc', b.color);
+  banner.innerHTML = `
+    <div class="ub-shimmer"></div>
+    <div class="ub-icon">${b.icon}</div>
+    <div class="ub-text">
+      <div class="ub-kicker">⚡ NEW STRUCTURE UNLOCKED</div>
+      <div class="ub-name">${b.name}</div>
+    </div>`;
+  document.body.appendChild(banner);
+  setTimeout(()=>{ banner.classList.add('ub-out'); }, 2100);
+  setTimeout(()=>banner.remove(), 2700);
+
+  // Sprite flies from the card to the Realm tab
+  flySpriteToRealm(b);
+}
+
+/* Animate a small building sprite from its card to the Realm tab button. */
+function flySpriteToRealm(b) {
+  const card = document.getElementById('bcard-' + b.id);
+  const target = document.querySelector('.ltab[data-ltab="realm"]');
+  const layer = document.getElementById('float-layer');
+  if (!card || !target || !layer) return;
+  const from = card.querySelector('.b-icon').getBoundingClientRect();
+  const to = target.getBoundingClientRect();
+  const sprite = document.createElement('div');
+  sprite.className = 'fly-sprite';
+  sprite.innerHTML = b.icon;
+  sprite.style.cssText = `left:${from.left+from.width/2-20}px;top:${from.top+from.height/2-20}px;
+    --dx:${(to.left+to.width/2)-(from.left+from.width/2)}px;
+    --dy:${(to.top+to.height/2)-(from.top+from.height/2)}px;`;
+  layer.appendChild(sprite);
+  setTimeout(()=>{ target.classList.add('tab-bump'); setTimeout(()=>target.classList.remove('tab-bump'),300); }, 620);
+  setTimeout(()=>sprite.remove(), 750);
+}
+
 /* ===== TOOLTIPS ===== */
 let tooltipEl = null;
 function showTooltip(html, e) {
@@ -512,9 +675,14 @@ function showBuildingTooltip(b, e) {
   const count = G.buildings[b.id]||0;
   const bCps = count>0 ? b.baseCps*count*calcBuildingMult(b.id)*calcGlobalMult() : 0;
   const per = b.baseCps*calcBuildingMult(b.id)*calcGlobalMult();
+  const mileMult = calcBuildingMilestoneMult(b.id);
+  const nextMile = nextBuildingMilestone(b.id);
+  const mileLine = `<div class="tt-mile">${mileMult>1?`★ Milestone bonus: ×${mileMult}`:''}` +
+    `${nextMile?`${mileMult>1?'<br>':''}Next: ×2 at ${nextMile} owned (${count}/${nextMile})`:`${mileMult>1?'<br>':''}All milestones earned!`}</div>`;
   showTooltip(`<div class="tt-title">${b.name}</div>
     <div class="tt-desc">${b.desc}<br><em style="color:var(--textdd)">${b.flavor}</em></div>
-    ${count>0?`<div class="tt-bonus">Each: +${fmt(per)}/s<br>Total: +${fmt(bCps)}/s</div>`:''}`,e);
+    ${count>0?`<div class="tt-bonus">Each: +${fmt(per)}/s<br>Total: +${fmt(bCps)}/s</div>`:''}
+    ${mileLine}`,e);
 }
 function showUpgradeTooltip(u, e) {
   showTooltip(`<div class="tt-title">${u.name}</div>
@@ -554,6 +722,7 @@ function initTabs() {
     document.querySelectorAll('.ltab-panel').forEach(p=>p.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById('ltab-'+btn.dataset.ltab).classList.add('active');
+    if (btn.dataset.ltab === 'realm') renderRealm();
   }));
   // Mid
   document.querySelectorAll('.ptab').forEach(btn => btn.addEventListener('click', ()=>{
