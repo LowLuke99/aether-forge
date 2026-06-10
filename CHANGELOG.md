@@ -8,6 +8,20 @@ Each entry should map to one or more git commits.
 
 ## [Unreleased]
 
+### Changed — Animated icons, Upgrades/Skills remodel, Void Tree (2026-06-09)
+- **Animated-icon library** (`FX_ICONS` in `js/ui.js`): reusable animated SVGs replacing
+  emoji — blade/orb/web for click/global/synergy upgrades, flame/gear/flask/rift/star per
+  skill branch; building-upgrades reuse their building's own animated icon.
+- **Upgrades tab remodelled:** single-column themed cards (per-type colour), glowing icon
+  box, now surfaces the effect line.
+- **Skills remodelled:** larger nodes with animated branch icons; polished
+  owned/available/locked states.
+- **Slight skill buff:** f1 15→20%, f2 30→40%, f4 60→80% click; a3 8→10%, al3 12→15%,
+  al4 20→25% CPS (effect text + `game.js` multipliers kept in sync).
+- **Void Tree:** drag-to-pan (grab cursor) on top of scroll; enlarged 1500×1500 stage and
+  **15 new nodes** (vt25–vt39, outer spiral arms); brighter background/nebulas/nodes from
+  the earlier pass; view centers on open. (Now 40 nodes total.)
+
 ### Added — Easter eggs (2026-06-09)
 - **Konami code** (↑↑↓↓←→←→ B A) → "🌈 Aether Overdrive": ×7 production for 30s (reuses
   the `G.lucky` mechanic), rainbow spark storm + screen hue-cycle, 1-minute cooldown.
