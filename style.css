@@ -180,7 +180,8 @@ html, body { width:100%; height:100%; background:var(--bg); color:var(--text);
     color:var(--textdd); position:relative; transition:all .15s; cursor:pointer; flex-shrink:0; }
 .active-slot:hover:not(.empty) { border-color:var(--aether2); box-shadow:0 0 10px var(--shadow); }
 .active-slot.filled { border-style:solid; }
-.active-slot .slot-icon { font-size:20px; }
+.active-slot .slot-icon { font-size:20px; width:24px; height:24px; display:inline-flex; }
+.active-slot .slot-icon svg { width:24px; height:24px; }
 .active-slot .slot-timer { position:absolute; bottom:1px; right:2px; font-size:9px; font-weight:700; color:var(--gold); }
 .active-slot .slot-bar { position:absolute; bottom:0; left:0; right:0; height:2px; border-radius:0 0 7px 7px; }
 
@@ -208,7 +209,8 @@ html, body { width:100%; height:100%; background:var(--bg); color:var(--text);
 .quest-card.done { border-color:var(--green); opacity:0.5; }
 
 .qc-header { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
-.qc-icon { font-size:18px; }
+.qc-icon { font-size:18px; width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+.qc-icon svg { width:22px; height:22px; }
 .qc-name { font-size:12px; font-weight:700; color:var(--text); flex:1; }
 .qc-cat { font-size:9px; color:var(--textdd); text-transform:uppercase; letter-spacing:.5px; }
 
@@ -458,7 +460,8 @@ body.egg-rainbow #game { animation:eggHue 2s linear infinite; }
 .sh-list { display:flex; flex-direction:column; gap:4px; }
 .sh-item { display:flex; align-items:center; gap:8px; background:var(--card);
     border:1px solid var(--border); border-radius:6px; padding:6px 8px; font-size:11px; }
-.sh-icon { font-size:14px; }
+.sh-icon { font-size:14px; width:20px; height:20px; display:inline-flex; flex-shrink:0; }
+.sh-icon svg { width:20px; height:20px; }
 .sh-name { flex:1; color:var(--text); }
 .sh-rarity { font-size:9px; font-weight:700; }
 
@@ -473,7 +476,9 @@ body.egg-rainbow #game { animation:eggHue 2s linear infinite; }
     cursor:pointer; transition:all .15s; position:relative; overflow:hidden; }
 .abil-card::before { content:''; position:absolute; inset:0; opacity:0.08; }
 .abil-card:hover { transform:translateY(-2px); box-shadow:0 4px 15px rgba(0,0,0,0.4); }
-.abil-card .ac-icon { font-size:22px; margin-bottom:3px; }
+.abil-card .ac-icon { font-size:22px; margin-bottom:3px; height:32px;
+    display:flex; align-items:center; justify-content:center; }
+.abil-card .ac-icon svg { width:30px; height:30px; }
 .abil-card .ac-name { font-size:10px; font-weight:700; line-height:1.2; }
 .abil-card .ac-type { font-size:9px; color:var(--textdd); margin-top:1px; }
 .abil-card .ac-count { position:absolute; top:3px; right:4px; font-size:9px;
@@ -548,7 +553,9 @@ body.egg-rainbow #game { animation:eggHue 2s linear infinite; }
 
 .ach-card { background:var(--card); border:1px solid var(--border); border-radius:8px;
     padding:7px; text-align:center; transition:all .2s; }
-.ach-card .ac-icon { font-size:22px; margin-bottom:3px; filter:grayscale(1); }
+.ach-card .ac-icon { font-size:22px; margin-bottom:3px; filter:grayscale(1);
+    height:32px; display:flex; align-items:center; justify-content:center; }
+.ach-card .ac-icon svg { width:30px; height:30px; }
 .ach-card .ac-name { font-size:10px; font-weight:700; color:var(--textd); line-height:1.2; }
 .ach-card .ac-desc { font-size:9px; color:var(--textdd); margin-top:2px; display:none; }
 .ach-card.earned { border-color:var(--gold); background:rgba(245,158,11,0.07); animation:achEarn .5s ease; }
@@ -694,7 +701,9 @@ body.egg-rainbow #game { animation:eggHue 2s linear infinite; }
 
 .vtn-icon {
   font-size:26px; line-height:1; position:relative; z-index:2;
+  display:flex; align-items:center; justify-content:center;
   filter:drop-shadow(0 0 5px rgba(255,255,255,0.6)); }
+.vtn-icon svg { width:30px; height:30px; }
 
 .vtn-badge {
   position:absolute; top:-6px; right:-7px;
@@ -844,7 +853,12 @@ body.egg-rainbow #game { animation:eggHue 2s linear infinite; }
 #spin-result { margin-top:16px; animation:resultReveal .5s ease; }
 @keyframes resultReveal { from{transform:scale(0.8);opacity:0;} to{transform:scale(1);opacity:1;} }
 #sr-rarity { font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:2px; margin-bottom:4px; }
-#sr-icon { font-size:48px; margin-bottom:8px; }
+#sr-icon { font-size:48px; margin-bottom:8px; width:66px; height:66px;
+    display:flex; align-items:center; justify-content:center; margin-left:auto; margin-right:auto; }
+#sr-icon svg { width:66px; height:66px; }
+/* Default: any animated glyph (gem/glyph/fx) fills its sized container unless a
+   more specific rule overrides it. */
+.fxico { width:100%; height:100%; display:block; }
 #sr-name { font-size:20px; font-weight:800; color:var(--text); margin-bottom:4px; }
 #sr-desc { font-size:13px; color:var(--textd); margin-bottom:16px; line-height:1.5; }
 #sr-collect { background:linear-gradient(135deg,var(--aether),var(--void)); border:none;

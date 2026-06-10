@@ -182,7 +182,7 @@ function revealSpin(ability, back, result, closeBtn, collectBtn) {
   // Fill back face
   back.className = `sc-face sc-back rarity-${ability.rarity}`;
   back.innerHTML = `
-    <div style="font-size:40px;margin-bottom:8px">${ability.icon}</div>
+    <div style="width:52px;height:52px;margin:0 auto 8px">${abilityIconHTML(ability)}</div>
     <div style="font-size:12px;font-weight:800;color:${color};text-transform:uppercase;letter-spacing:1px">${ability.rarity}</div>
     <div style="font-size:13px;font-weight:700;color:#fff;margin-top:4px;padding:0 8px;text-align:center">${ability.name}</div>`;
 
@@ -193,7 +193,7 @@ function revealSpin(ability, back, result, closeBtn, collectBtn) {
   // Show result
   document.getElementById('sr-rarity').textContent = ability.rarity.toUpperCase();
   document.getElementById('sr-rarity').style.color = color;
-  document.getElementById('sr-icon').textContent = ability.icon;
+  document.getElementById('sr-icon').innerHTML = abilityIconHTML(ability);
   document.getElementById('sr-name').textContent = ability.name;
   document.getElementById('sr-desc').textContent = ability.desc;
 
@@ -392,7 +392,7 @@ function renderSpinUI() {
       <div class="sh-list">
         ${G.spinHistory.slice(0,5).map(h => `
           <div class="sh-item">
-            <span class="sh-icon">${h.icon}</span>
+            <span class="sh-icon">${abilityIconHTML(h)}</span>
             <span class="sh-name">${h.name}</span>
             <span class="sh-rarity" style="color:${RARITY_COLORS[h.rarity]}">${h.rarity.toUpperCase()}</span>
           </div>`).join('')}
@@ -424,7 +424,7 @@ function renderAbilitiesUI() {
         if (!ab || ab.type === 'passive') return '';
         return `<div class="abil-card rarity-${ab.rarity}" onclick="activateAbility('${ab.id}')">
           <div class="ac-count">${inv[id]}</div>
-          <div class="ac-icon">${ab.icon}</div>
+          <div class="ac-icon">${abilityIconHTML(ab)}</div>
           <div class="ac-name">${ab.name}</div>
           <div class="ac-type">${ab.duration}s</div>
         </div>`;
@@ -437,7 +437,7 @@ function renderAbilitiesUI() {
         const ab = ABILITIES.find(a => a.id === id);
         if (!ab) return '';
         return `<div class="abil-card rarity-${ab.rarity}">
-          <div class="ac-icon">${ab.icon}</div>
+          <div class="ac-icon">${abilityIconHTML(ab)}</div>
           <div class="ac-name">${ab.name}</div>
           <div class="ac-type">Passive</div>
         </div>`;
@@ -459,7 +459,7 @@ function renderActiveAbilities() {
       const color = RARITY_COLORS[s.rarity];
       slot.className = `active-slot filled rarity-${s.rarity}`;
       slot.innerHTML = `
-        <span class="slot-icon">${s.icon}</span>
+        <span class="slot-icon">${abilityIconHTML(s)}</span>
         <span class="slot-timer">${remaining.toFixed(0)}s</span>
         <div class="slot-bar" style="width:${pct}%;background:${color}"></div>`;
     } else {

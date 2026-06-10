@@ -489,6 +489,23 @@ const VT_STAGE_H = 1500;
 let _vtGalaxyAnim = null;
 let _vtSelectedNode = null;
 
+/* Animated white SVG icons for void nodes, keyed by bonus type (no gradients/ids,
+   so they're safe to repeat across many nodes). They sit on the colour-coded orb body. */
+const VT_ICONS = {
+  none: `<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="9" fill="none" stroke="#fff" stroke-width="2" opacity="0.85"/><circle cx="15" cy="15" r="3.5" fill="#fff"><animate attributeName="r" values="3;5;3" dur="2s" repeatCount="indefinite"/></circle></svg>`,
+  cps: `<svg viewBox="0 0 30 30"><polygon points="15,3 18,12 27,15 18,18 15,27 12,18 3,15 12,12" fill="#fff"><animateTransform attributeName="transform" type="rotate" from="0 15 15" to="360 15 15" dur="14s" repeatCount="indefinite"/></polygon></svg>`,
+  click: `<svg viewBox="0 0 30 30"><polygon points="15,3 19.5,17 15,22 10.5,17" fill="#fff"/><rect x="12.5" y="21" width="5" height="5" rx="1" fill="#fff" opacity="0.85"/></svg>`,
+  discount: `<svg viewBox="0 0 30 30"><path d="M15,4 V20 M8,13.5 L15,21 L22,13.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  rebirth_sp: `<svg viewBox="0 0 30 30"><polygon points="15,3 18.3,11.4 27,12 20,17.8 22.4,26 15,21 7.6,26 10,17.8 3,12 11.7,11.4" fill="#fff"><animate attributeName="opacity" values="1;0.6;1" dur="2s" repeatCount="indefinite"/></polygon></svg>`,
+  shard_mult: `<svg viewBox="0 0 30 30"><polygon points="15,3 24,12 15,27 6,12" fill="#fff" opacity="0.92"/><polygon points="15,3 24,12 6,12" fill="#fff" opacity="0.5"/><line x1="10" y1="12" x2="15" y2="27" stroke="#cbd5ff" stroke-width="0.7"/><line x1="20" y1="12" x2="15" y2="27" stroke="#cbd5ff" stroke-width="0.7"/></svg>`,
+  global_mult: `<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="11" fill="none" stroke="#fff" stroke-width="1.6"/><ellipse cx="15" cy="15" rx="11" ry="4.5" fill="none" stroke="#fff" stroke-width="1.4"><animateTransform attributeName="transform" type="rotate" from="0 15 15" to="360 15 15" dur="8s" repeatCount="indefinite"/></ellipse><line x1="4" y1="15" x2="26" y2="15" stroke="#fff" stroke-width="1.4"/></svg>`,
+  keep_upgrades: `<svg viewBox="0 0 30 30"><path d="M15,4 L24,8 V15 Q24,23 15,26 Q6,23 6,15 V8 Z" fill="none" stroke="#fff" stroke-width="2"/><path d="M11,15 l3,3 l5,-6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  quick_start: `<svg viewBox="0 0 30 30"><polygon points="5,8 14,15 5,22" fill="#fff"/><polygon points="14,8 23,15 14,22" fill="#fff"/></svg>`,
+};
+function vtIconHTML(node) {
+  return VT_ICONS[node.bonus && node.bonus.type] || VT_ICONS.cps;
+}
+
 function vtNodeColor(node) {
   if (node.id === 'vt0') return '#f59e0b';
   return VT_NODE_COLORS[node.bonus.type] || '#a855f7';
@@ -612,7 +629,7 @@ function _vtBuildNodes() {
     div.innerHTML = `
       <div class="vtn-body">
         <div class="vtn-rings"><div class="vtn-r r1"></div><div class="vtn-r r2"></div><div class="vtn-r r3"></div></div>
-        <div class="vtn-icon">${node.icon}</div>
+        <div class="vtn-icon">${vtIconHTML(node)}</div>
         <div class="vtn-badge">${badge}</div>
       </div>
       <div class="vtn-name">${node.name}</div>`;

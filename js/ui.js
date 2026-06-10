@@ -413,6 +413,50 @@ function upgradeIconHTML(u) {
 }
 const SKILL_BRANCH_ICON = { forge:FX_ICONS.forge, arch:FX_ICONS.arch, alch:FX_ICONS.alch, void:FX_ICONS.void, cosmic:FX_ICONS.cosmic };
 
+/* A few extra glyphs for achievements/quests (no gradient ids → safe to repeat). */
+const GLYPH = {
+  lock: `<svg viewBox="0 0 40 40" class="fxico"><rect x="11" y="18" width="18" height="14" rx="2.5" fill="none" stroke="#6b6b95" stroke-width="2"/><path d="M14,18 V14 a6,6 0 0 1 12,0 V18" fill="none" stroke="#6b6b95" stroke-width="2"/><circle cx="20" cy="25" r="2.2" fill="#6b6b95"/></svg>`,
+  wave: `<svg viewBox="0 0 40 40" class="fxico"><path d="M5,24 Q11,16 17,24 T29,24 T41,24" fill="none" stroke="#67e8f9" stroke-width="2.4" stroke-linecap="round"><animate attributeName="d" values="M5,24 Q11,16 17,24 T29,24 T41,24;M5,24 Q11,30 17,24 T29,24 T41,24;M5,24 Q11,16 17,24 T29,24 T41,24" dur="2.5s" repeatCount="indefinite"/></path><path d="M5,30 Q11,23 17,30 T29,30 T41,30" fill="none" stroke="#22d3ee" stroke-width="1.6" opacity="0.6" stroke-linecap="round"/></svg>`,
+  burst: `<svg viewBox="0 0 40 40" class="fxico"><g stroke="#fca5a5" stroke-width="2.4" stroke-linecap="round"><line x1="20" y1="6" x2="20" y2="14"/><line x1="20" y1="26" x2="20" y2="34"/><line x1="6" y1="20" x2="14" y2="20"/><line x1="26" y1="20" x2="34" y2="20"/><line x1="10" y1="10" x2="15" y2="15"/><line x1="25" y1="25" x2="30" y2="30"/><line x1="30" y1="10" x2="25" y2="15"/><line x1="15" y1="25" x2="10" y2="30"/></g><circle cx="20" cy="20" r="4" fill="#ef4444"><animate attributeName="r" values="3;5;3" dur="1s" repeatCount="indefinite"/></circle></svg>`,
+  grid: `<svg viewBox="0 0 40 40" class="fxico"><g fill="#a855f7"><rect x="8" y="8" width="9" height="9" rx="1.5"/><rect x="23" y="8" width="9" height="9" rx="1.5"/><rect x="8" y="23" width="9" height="9" rx="1.5"/><rect x="23" y="23" width="9" height="9" rx="1.5"><animate attributeName="opacity" values="1;0.4;1" dur="2s" repeatCount="indefinite"/></rect></g></svg>`,
+  clock: `<svg viewBox="0 0 40 40" class="fxico"><circle cx="20" cy="20" r="13" fill="none" stroke="#fde68a" stroke-width="2.2"/><line x1="20" y1="20" x2="20" y2="12" stroke="#fef9c3" stroke-width="2" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20" dur="6s" repeatCount="indefinite"/></line><line x1="20" y1="20" x2="26" y2="20" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20" dur="36s" repeatCount="indefinite"/></line></svg>`,
+};
+
+const ACH_TYPE_ICON = {
+  totalAether: FX_ICONS.orb, cps: GLYPH.wave, clicks: FX_ICONS.blade,
+  rebirths: FX_ICONS.void, awakenings: FX_ICONS.void, transcendences: FX_ICONS.cosmic,
+  skillsUnlocked: FX_ICONS.cosmic, crits: GLYPH.burst, upgradesBought: FX_ICONS.web,
+  anyBuildingCount: GLYPH.grid, allBuildings: GLYPH.grid, timePlayed: GLYPH.clock,
+};
+function achIconHTML(a) {
+  const t = a.trigger;
+  if (t.type === 'building') { const b = BUILDINGS.find(x => x.id === t.id); if (b) return b.icon; }
+  return ACH_TYPE_ICON[t.type] || FX_ICONS.orb;
+}
+
+const QUEST_CAT_ICON = {
+  Clicking: FX_ICONS.blade, Building: GLYPH.grid, Upgrades: FX_ICONS.orb,
+  Production: GLYPH.wave, Skills: FX_ICONS.cosmic, Special: GLYPH.burst,
+};
+function questIconHTML(t) { return QUEST_CAT_ICON[t.cat] || FX_ICONS.orb; }
+
+/* Ability icons: an animated gem (active) or hex-ward (passive), coloured by rarity. */
+const _RARITY_HEX = { common:['#cbd5e1','#64748b'], uncommon:['#6ee7b7','#10b981'],
+  rare:['#93c5fd','#3b82f6'], epic:['#d8b4fe','#a855f7'], legendary:['#fde68a','#f59e0b'] };
+function abilityIconHTML(ab) {
+  const [c1, c2] = _RARITY_HEX[ab && ab.rarity] || _RARITY_HEX.common;
+  const passive = ab && ab.type === 'passive';
+  if (passive) {
+    return `<svg viewBox="0 0 40 40" class="fxico"><polygon points="20,4 33,11.5 33,28.5 20,36 7,28.5 7,11.5" fill="${c2}" stroke="${c1}" stroke-width="1.6"/>
+      <polygon points="20,4 33,11.5 20,20 7,11.5" fill="${c1}" opacity="0.55"/>
+      <circle cx="20" cy="20" r="4" fill="#fff" opacity="0.65"><animate attributeName="opacity" values="0.65;0.2;0.65" dur="2.4s" repeatCount="indefinite"/></circle></svg>`;
+  }
+  return `<svg viewBox="0 0 40 40" class="fxico"><polygon points="20,3 33,15 20,37 7,15" fill="${c2}" stroke="${c1}" stroke-width="1.6"/>
+    <polygon points="20,3 33,15 7,15" fill="${c1}" opacity="0.6"/>
+    <polygon points="20,3 20,37 7,15" fill="#fff" opacity="0.12"/>
+    <circle cx="20" cy="15" r="3" fill="#fff" opacity="0.8"><animate attributeName="opacity" values="0.8;0.25;0.8" dur="1.8s" repeatCount="indefinite"/></circle></svg>`;
+}
+
 /* ===== UPGRADES ===== */
 function renderUpgrades() {
   const list = document.getElementById('upgrades-list');
@@ -510,7 +554,7 @@ function renderAchievements() {
     if (isEarned) earned++;
     const card = document.createElement('div');
     card.className = `ach-card ${isEarned?'earned':''}`;
-    card.innerHTML = `<div class="ac-icon">${isEarned?a.icon:'🔒'}</div>
+    card.innerHTML = `<div class="ac-icon">${isEarned?achIconHTML(a):GLYPH.lock}</div>
       <div class="ac-name">${isEarned?a.name:'???'}</div>
       <div class="ac-desc">${isEarned?a.desc:''}</div>`;
     card.addEventListener('mouseenter', e=>showAchTooltip(a, isEarned, e));

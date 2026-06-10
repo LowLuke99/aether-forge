@@ -224,7 +224,7 @@ function renderQuests() {
     div.className = `quest-card ${isComplete && !rewarded ? 'completable' : ''} ${rewarded ? 'done' : ''}`;
     div.innerHTML = `
       <div class="qc-header">
-        <span class="qc-icon">${t.icon}</span>
+        <span class="qc-icon">${questIconHTML(t)}</span>
         <span class="qc-name">${t.name}</span>
         <span class="qc-cat">${t.cat}</span>
       </div>
