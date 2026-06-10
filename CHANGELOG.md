@@ -8,6 +8,20 @@ Each entry should map to one or more git commits.
 
 ## [Unreleased]
 
+### Fixed (2026-06-09)
+- **Saving was completely broken** — `btoa()` throws on non-Latin1 chars and the save
+  data contains emoji (quests/abilities/spin history), so every `saveGame()` threw and
+  nothing persisted (buildings, production, all progress). Switched to UTF-8-safe base64
+  (`_b64encode`/`_b64decode` in `js/save.js`), backward-compatible with legacy ASCII saves.
+- **Skills panel** icon overlap fixed (grid layout); each branch's 6 nodes now hue-shift
+  per tier so they read as distinct instead of identical.
+
+### Changed — All remaining emoji → animated SVG (2026-06-09)
+- **Void Tree nodes**, **achievements** (building ones reuse their building icon),
+  **quests** (by category), and **abilities** (gem/hex by rarity & active/passive) now use
+  animated SVG icons. Game is now emoji-free across buildings, upgrades, skills, void tree,
+  achievements, quests, and abilities.
+
 ### Changed — Animated icons, Upgrades/Skills remodel, Void Tree (2026-06-09)
 - **Animated-icon library** (`FX_ICONS` in `js/ui.js`): reusable animated SVGs replacing
   emoji — blade/orb/web for click/global/synergy upgrades, flame/gear/flask/rift/star per
