@@ -42,10 +42,26 @@ const VOID_TREE_NODES = [
   { id:'vt16', name:'Soul Harvest', icon:'💎', x:75, y:80, cost:25, requires:['vt12','vt13'],
     effect:'×5 Void Shard gain.', bonus:{type:'shard_mult', value:5} },
 
-  { id:'vt17', name:'Infinite Void', icon:'♾️', x:35, y:93, cost:35, requires:['vt14','vt15'],
+  { id:'vt17', name:'Infinite Void', icon:'♾️', x:35, y:90, cost:35, requires:['vt14','vt15'],
     effect:'×2.5 ALL production permanently.', bonus:{type:'global_mult', value:2.5} },
-  { id:'vt18', name:'Void God', icon:'🌠', x:65, y:93, cost:35, requires:['vt15','vt16'],
+  { id:'vt18', name:'Void God', icon:'🌠', x:65, y:90, cost:35, requires:['vt15','vt16'],
     effect:'×8 Void Shard gain + keep 50% upgrades.', bonus:{type:'shard_mult', value:8} },
+
+  /* --- Extra branches (more skills) --- */
+  { id:'vt19', name:'Nebula Font', icon:'🔮', x:50, y:33, cost:8, requires:['vt1','vt2'],
+    effect:'+40% all production.', bonus:{type:'cps', value:0.40} },
+  { id:'vt20', name:'Prism Heart', icon:'💎', x:50, y:50, cost:14, requires:['vt8'],
+    effect:'+50% click power.', bonus:{type:'click', value:0.50} },
+  { id:'vt21', name:'Astral Spring', icon:'🌟', x:10, y:65, cost:16, requires:['vt7'],
+    effect:'+4 SP per Rebirth.', bonus:{type:'rebirth_sp', value:4} },
+  { id:'vt22', name:'Crimson Veil', icon:'🌹', x:90, y:65, cost:16, requires:['vt13'],
+    effect:'×4 Void Shard gain.', bonus:{type:'shard_mult', value:4} },
+  { id:'vt23', name:'Discount Nexus', icon:'🟢', x:10, y:80, cost:20, requires:['vt14'],
+    effect:'Buildings 25% cheaper.', bonus:{type:'discount', value:0.25} },
+
+  /* --- Apex capstone --- */
+  { id:'vt24', name:'Singularity Heart', icon:'🌀', x:50, y:98, cost:50, requires:['vt17','vt18'],
+    effect:'×3 ALL production — the heart of the void.', bonus:{type:'global_mult', value:3} },
 ];
 
 /* ===== VOID TREE CALCULATIONS ===== */
@@ -436,7 +452,7 @@ const VT_NODE_COLORS = {
   quick_start:   '#f97316',
 };
 const VT_STAGE_W = 980;
-const VT_STAGE_H = 1000;
+const VT_STAGE_H = 1150;
 
 let _vtGalaxyAnim = null;
 let _vtSelectedNode = null;
@@ -563,9 +579,9 @@ function _vtDrawLines() {
         lines += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="url(#${gid})" stroke-width="3" opacity="0.9" style="filter:drop-shadow(0 0 5px rgba(168,85,247,0.7))"/>`;
         lines += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" stroke-dasharray="3,22" class="vt-flow-line"/>`;
       } else if (partial) {
-        lines += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(124,58,237,0.45)" stroke-width="1.5" stroke-dasharray="5,5"/>`;
+        lines += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(168,85,247,0.7)" stroke-width="2" stroke-dasharray="5,5"/>`;
       } else {
-        lines += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(255,255,255,0.07)" stroke-width="1" stroke-dasharray="4,7"/>`;
+        lines += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(180,160,255,0.22)" stroke-width="1.2" stroke-dasharray="4,7"/>`;
       }
     }
   }
@@ -662,13 +678,14 @@ function startGalaxyCanvas() {
     color: Math.random() > 0.85 ? '#c084fc' : Math.random() > 0.7 ? '#93c5fd' : '#ffffff',
   }));
 
-  // Nebula blobs
+  // Nebula blobs — brighter and more colourful so the whole tree reads clearly
   const nebulas = [
-    { x: canvas.width * 0.18, y: canvas.height * 0.28, r: 260, color: 'rgba(124,58,237,0.055)' },
-    { x: canvas.width * 0.82, y: canvas.height * 0.55, r: 210, color: 'rgba(168,85,247,0.045)' },
-    { x: canvas.width * 0.50, y: canvas.height * 0.85, r: 290, color: 'rgba(76,29,149,0.06)'   },
-    { x: canvas.width * 0.08, y: canvas.height * 0.75, r: 180, color: 'rgba(6,182,212,0.035)'  },
-    { x: canvas.width * 0.70, y: canvas.height * 0.15, r: 200, color: 'rgba(139,92,246,0.04)'  },
+    { x: canvas.width * 0.18, y: canvas.height * 0.28, r: 320, color: 'rgba(124,58,237,0.16)'  },
+    { x: canvas.width * 0.82, y: canvas.height * 0.55, r: 280, color: 'rgba(168,85,247,0.14)'   },
+    { x: canvas.width * 0.50, y: canvas.height * 0.85, r: 360, color: 'rgba(99,102,241,0.15)'   },
+    { x: canvas.width * 0.10, y: canvas.height * 0.72, r: 240, color: 'rgba(20,184,166,0.12)'   },
+    { x: canvas.width * 0.72, y: canvas.height * 0.16, r: 260, color: 'rgba(236,72,153,0.10)'   },
+    { x: canvas.width * 0.40, y: canvas.height * 0.50, r: 300, color: 'rgba(139,92,246,0.10)'   },
   ];
 
   // Shooting stars pool
@@ -681,10 +698,16 @@ function startGalaxyCanvas() {
     if (!document.getElementById('vt-gcanvas')) return;
     _vtGalaxyAnim = requestAnimationFrame(tick);
 
-    ctx.fillStyle = '#020214';
+    // Deep-space vertical gradient (richer than flat black)
+    const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    bg.addColorStop(0,   '#0a0628');
+    bg.addColorStop(0.5, '#0b0420');
+    bg.addColorStop(1,   '#140a32');
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Nebulas
+    // Nebulas (use 'lighter' so colours add up and glow)
+    ctx.globalCompositeOperation = 'lighter';
     for (const nb of nebulas) {
       const g = ctx.createRadialGradient(nb.x, nb.y, 0, nb.x, nb.y, nb.r);
       g.addColorStop(0, nb.color);
@@ -692,6 +715,7 @@ function startGalaxyCanvas() {
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(nb.x, nb.y, nb.r, 0, Math.PI*2); ctx.fill();
     }
+    ctx.globalCompositeOperation = 'source-over';
 
     // Stars with twinkle
     const t = frame * 0.012;

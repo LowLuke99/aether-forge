@@ -580,7 +580,7 @@ body.egg-rainbow #game { animation:eggHue 2s linear infinite; }
 /* ====================================================  VOID TREE FULL-SCREEN OVERLAY  */
 #vt-overlay {
   position:fixed; inset:0; z-index:300;
-  background:#020214;
+  background:linear-gradient(180deg,#0a0628,#0b0420 50%,#140a32);
   display:flex; flex-direction:column; overflow:hidden; }
 #vt-overlay.hidden { display:none !important; }
 
@@ -636,15 +636,15 @@ body.egg-rainbow #game { animation:eggHue 2s linear infinite; }
 /* Locked */
 .vt-s-locked { cursor:not-allowed; }
 .vt-s-locked .vtn-body {
-  background:rgba(10,10,25,0.7);
-  border:1px solid rgba(255,255,255,0.05);
-  filter:brightness(0.3); }
+  background:radial-gradient(circle at 36% 30%,rgba(255,255,255,0.06),rgba(28,22,58,0.85));
+  border:1.5px solid rgba(168,140,255,0.25);
+  filter:brightness(0.62); }
 
 /* Prereq met, can't afford */
 .vt-s-prereq .vtn-body {
-  background:radial-gradient(circle at 36% 30%,rgba(255,255,255,0.06),rgba(20,10,50,0.8));
-  border:1.5px solid rgba(124,58,237,0.25);
-  box-shadow:0 0 8px rgba(124,58,237,0.12); }
+  background:radial-gradient(circle at 36% 30%,rgba(255,255,255,0.12),rgba(40,22,90,0.85));
+  border:1.5px solid rgba(168,85,247,0.5);
+  box-shadow:0 0 14px rgba(124,58,237,0.35); }
 
 /* Available (prereq + can afford) */
 .vt-s-available .vtn-body {
@@ -705,7 +705,7 @@ body.egg-rainbow #game { animation:eggHue 2s linear infinite; }
   margin-top:8px; font-size:10px; color:rgba(255,255,255,0.75);
   text-align:center; white-space:nowrap; font-weight:600;
   text-shadow:0 0 8px var(--vtc); pointer-events:none; letter-spacing:.3px; }
-.vt-s-locked .vtn-name { opacity:0.18; }
+.vt-s-locked .vtn-name { opacity:0.45; }
 
 /* ===== ANIMATIONS ===== */
 @keyframes vtPulse {
