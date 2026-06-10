@@ -478,8 +478,10 @@ function renderSkillTree() {
       if (owned) cls += ' maxed';
       else if (!unlocked) cls += ' locked';
       else cls += ' unlocked';
+      // Shift each tier's icon hue so the 6 nodes in a branch read as distinct.
+      const hue = idx * 48;
       nodesHTML += `<div class="${cls}" data-branch="${key}" data-idx="${idx}">
-        <div class="sn-ico">${SKILL_BRANCH_ICON[key]||''}</div>
+        <div class="sn-ico" style="filter:hue-rotate(${hue}deg)">${SKILL_BRANCH_ICON[key]||''}</div>
         <span class="sn-level">${owned?'✓':node.cost}</span>
       </div>`;
     });

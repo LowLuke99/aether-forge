@@ -1,6 +1,16 @@
 /* ===== SAVE / LOAD ===== */
 const SAVE_KEY = 'aetherForge_save_v2';
 
+/* UTF-8-safe base64. Plain btoa() throws on emoji / non-Latin1 chars (quests,
+   abilities, and spin history all contain emoji), which silently broke saving. */
+function _b64encode(str) {
+  return btoa(unescape(encodeURIComponent(str)));
+}
+function _b64decode(b64) {
+  try { return decodeURIComponent(escape(atob(b64))); }
+  catch (e) { return atob(b64); } // fallback for any legacy ASCII-only save
+}
+
 function getSaveObj() {
   return {
     v: 2,
@@ -38,7 +48,7 @@ function getSaveObj() {
 
 function saveGame() {
   try {
-    localStorage.setItem(SAVE_KEY, btoa(JSON.stringify(getSaveObj())));
+    localStorage.setItem(SAVE_KEY, _b64encode(JSON.stringify(getSaveObj())));
     const btn = document.getElementById('btn-save');
     if (btn) {
       btn.textContent = '✓';
@@ -53,7 +63,7 @@ function loadGame() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return false;
-    const data = JSON.parse(atob(raw));
+    const data = JSON.parse(_b64decode(raw));
     if (!data || !data.v) return false;
 
     G.aether = data.aether || 0;
@@ -139,8 +149,8 @@ function importSave() {
   const code = prompt('Paste your save data:');
   if (!code) return;
   try {
-    JSON.parse(atob(code));
-    localStorage.setItem(SAVE_KEY, code);
+    JSON.parse(_b64decode(code.trim()));
+    localStorage.setItem(SAVE_KEY, code.trim());
     location.reload();
   } catch (e) {
     notify('❌ Import Failed', 'Invalid save data.');
