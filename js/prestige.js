@@ -62,6 +62,38 @@ const VOID_TREE_NODES = [
   /* --- Apex capstone --- */
   { id:'vt24', name:'Singularity Heart', icon:'🌀', x:50, y:98, cost:50, requires:['vt17','vt18'],
     effect:'×3 ALL production — the heart of the void.', bonus:{type:'global_mult', value:3} },
+
+  /* --- Outer galaxy (extra spiral arms — pan to explore) --- */
+  { id:'vt25', name:'Aether Spark', icon:'✦', x:50, y:18, cost:4, requires:['vt0'],
+    effect:'+15% all production.', bonus:{type:'cps', value:0.15} },
+  { id:'vt26', name:'Gravity Pull', icon:'🌑', x:3, y:33, cost:6, requires:['vt3'],
+    effect:'Buildings 10% cheaper.', bonus:{type:'discount', value:0.10} },
+  { id:'vt27', name:'Starlight', icon:'⭐', x:97, y:33, cost:6, requires:['vt6'],
+    effect:'+30% click power.', bonus:{type:'click', value:0.30} },
+  { id:'vt28', name:'Void Bloom', icon:'🌸', x:22, y:42, cost:9, requires:['vt4'],
+    effect:'+35% all production.', bonus:{type:'cps', value:0.35} },
+  { id:'vt29', name:'Ghost Light', icon:'👻', x:78, y:42, cost:9, requires:['vt5'],
+    effect:'+35% click power.', bonus:{type:'click', value:0.35} },
+  { id:'vt38', name:'Prism Veil', icon:'🔻', x:40, y:42, cost:12, requires:['vt19'],
+    effect:'×1.3 ALL production.', bonus:{type:'global_mult', value:1.3} },
+  { id:'vt30', name:'Deep Current', icon:'🌊', x:3, y:58, cost:14, requires:['vt7'],
+    effect:'+3 SP per Rebirth.', bonus:{type:'rebirth_sp', value:3} },
+  { id:'vt31', name:'Comet Trail', icon:'☄️', x:97, y:58, cost:14, requires:['vt10'],
+    effect:'×2 Void Shard gain.', bonus:{type:'shard_mult', value:2} },
+  { id:'vt39', name:'Eventide', icon:'🌒', x:60, y:58, cost:14, requires:['vt20'],
+    effect:'Buildings 15% cheaper.', bonus:{type:'discount', value:0.15} },
+  { id:'vt32', name:'Nova Core', icon:'💥', x:33, y:73, cost:18, requires:['vt11'],
+    effect:'+60% all production.', bonus:{type:'cps', value:0.60} },
+  { id:'vt33', name:'Solar Flare', icon:'🔆', x:67, y:73, cost:18, requires:['vt13'],
+    effect:'+60% click power.', bonus:{type:'click', value:0.60} },
+  { id:'vt34', name:'Crimson Star', icon:'🔴', x:97, y:80, cost:20, requires:['vt22'],
+    effect:'×3 Void Shard gain.', bonus:{type:'shard_mult', value:3} },
+  { id:'vt35', name:'Galactic Heart', icon:'🌟', x:50, y:86, cost:30, requires:['vt15'],
+    effect:'×1.5 ALL production.', bonus:{type:'global_mult', value:1.5} },
+  { id:'vt36', name:'Abyssal Font', icon:'🕳️', x:15, y:95, cost:40, requires:['vt17'],
+    effect:'+100% all production.', bonus:{type:'cps', value:1.0} },
+  { id:'vt37', name:'Void Maw', icon:'🦷', x:85, y:95, cost:40, requires:['vt18'],
+    effect:'×4 Void Shard gain.', bonus:{type:'shard_mult', value:4} },
 ];
 
 /* ===== VOID TREE CALCULATIONS ===== */
@@ -451,8 +483,8 @@ const VT_NODE_COLORS = {
   keep_upgrades: '#3b82f6',
   quick_start:   '#f97316',
 };
-const VT_STAGE_W = 980;
-const VT_STAGE_H = 1150;
+const VT_STAGE_W = 1500;
+const VT_STAGE_H = 1500;
 
 let _vtGalaxyAnim = null;
 let _vtSelectedNode = null;
@@ -497,9 +529,46 @@ function openVoidTree() {
   overlay._vtEsc = e => { if (e.key === 'Escape') closeVoidTree(); };
   document.addEventListener('keydown', overlay._vtEsc);
 
-  // Scroll to vertical center of tree
+  _vtAttachPan();
+
+  // Center the view on the tree (it's bigger than the viewport — pan to explore)
   const scroll = document.getElementById('vt-scroll');
-  if (scroll) setTimeout(() => { scroll.scrollTop = (VT_STAGE_H - scroll.clientHeight) / 2; }, 50);
+  if (scroll) setTimeout(() => {
+    scroll.scrollTop  = (VT_STAGE_H - scroll.clientHeight) / 2;
+    scroll.scrollLeft = (scroll.scrollWidth - scroll.clientWidth) / 2;
+  }, 50);
+}
+
+/* Click-and-drag panning across the galaxy (in addition to wheel/trackpad scroll). */
+function _vtAttachPan() {
+  const scroll = document.getElementById('vt-scroll');
+  if (!scroll) return;
+  let dragging = false, sx = 0, sy = 0, sl = 0, st = 0, moved = 0;
+
+  scroll.addEventListener('pointerdown', e => {
+    // Let node clicks work — only pan when starting on empty space.
+    if (e.target.closest('.vt-snode')) return;
+    dragging = true; moved = 0;
+    sx = e.clientX; sy = e.clientY;
+    sl = scroll.scrollLeft; st = scroll.scrollTop;
+    scroll.classList.add('vt-grabbing');
+    scroll.setPointerCapture(e.pointerId);
+  });
+  scroll.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
+    scroll.scrollLeft = sl - dx;
+    scroll.scrollTop  = st - dy;
+  });
+  const end = e => {
+    if (!dragging) return;
+    dragging = false;
+    scroll.classList.remove('vt-grabbing');
+    try { scroll.releasePointerCapture(e.pointerId); } catch (_) {}
+  };
+  scroll.addEventListener('pointerup', end);
+  scroll.addEventListener('pointercancel', end);
 }
 
 function closeVoidTree() {

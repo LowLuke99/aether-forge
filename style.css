@@ -630,7 +630,10 @@ body.egg-rainbow #game { animation:eggHue 2s linear infinite; }
 #vt-scroll {
   flex:1; overflow:auto; display:flex;
   align-items:flex-start; justify-content:center;
-  padding:28px 20px; position:relative; z-index:5; }
+  padding:28px 20px; position:relative; z-index:5;
+  cursor:grab; touch-action:none; }
+#vt-scroll.vt-grabbing { cursor:grabbing; }
+#vt-scroll.vt-grabbing .vt-snode { pointer-events:none; }
 
 #vt-stage { position:relative; flex-shrink:0; }
 
