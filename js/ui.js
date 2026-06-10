@@ -358,6 +358,61 @@ function renderRealm() {
   }).join('');
 }
 
+/* ===== ANIMATED ICON LIBRARY (replaces emoji) ===== */
+/* Reusable animated SVGs themed by category. Fixed ids/colors per kind, so the
+   duplicate-id reuse across many cards renders identically (same as building icons). */
+const FX_ICONS = {
+  // Click upgrades — a glinting blade
+  blade: `<svg viewBox="0 0 40 40" class="fxico"><defs><linearGradient id="fxBlade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a5f3fc"/><stop offset="1" stop-color="#0891b2"/></linearGradient></defs>
+    <polygon points="20,4 26,25 20,31 14,25" fill="url(#fxBlade)" stroke="#22d3ee" stroke-width="1"/>
+    <rect x="16.5" y="30" width="7" height="6" rx="1" fill="#155e75"/>
+    <line x1="20" y1="6" x2="20" y2="29" stroke="#ecfeff" stroke-width="1" opacity="0.6"/>
+    <polygon points="14,9 26,9 24,15 16,15" fill="#ecfeff"><animate attributeName="opacity" values="0;0.6;0" dur="2s" repeatCount="indefinite"/></polygon></svg>`,
+  // Global upgrades — a pulsing aura orb
+  orb: `<svg viewBox="0 0 40 40" class="fxico"><defs><radialGradient id="fxOrb" cx="40%" cy="35%"><stop offset="0" stop-color="#fffbeb"/><stop offset="55%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#92400e"/></radialGradient></defs>
+    <ellipse cx="20" cy="20" rx="15" ry="5" fill="none" stroke="#fbbf24" stroke-width="1" opacity="0.5"><animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20" dur="6s" repeatCount="indefinite"/></ellipse>
+    <circle cx="20" cy="20" r="11" fill="url(#fxOrb)"/>
+    <circle cx="20" cy="20" r="11" fill="none" stroke="#fde68a" stroke-width="1" opacity="0.6"/>
+    <circle cx="20" cy="20" r="4" fill="#fffbeb" opacity="0.85"><animate attributeName="r" values="3;5;3" dur="2s" repeatCount="indefinite"/></circle></svg>`,
+  // Synergy upgrades — a shimmering web/lattice
+  web: `<svg viewBox="0 0 40 40" class="fxico"><g stroke="#2dd4bf" stroke-width="1" fill="none" opacity="0.85">
+    <polygon points="20,6 32,14 28,30 12,30 8,14"/>
+    <line x1="20" y1="6" x2="20" y2="20"/><line x1="32" y1="14" x2="20" y2="20"/><line x1="28" y1="30" x2="20" y2="20"/><line x1="12" y1="30" x2="20" y2="20"/><line x1="8" y1="14" x2="20" y2="20"/></g>
+    <g fill="#99f6e4"><circle cx="20" cy="6" r="1.5"/><circle cx="32" cy="14" r="1.5"/><circle cx="28" cy="30" r="1.5"/><circle cx="12" cy="30" r="1.5"/><circle cx="8" cy="14" r="1.5"/></g>
+    <circle cx="20" cy="20" r="3" fill="#5eead4"><animate attributeName="opacity" values="1;0.4;1" dur="1.6s" repeatCount="indefinite"/></circle></svg>`,
+  // Skill branches
+  forge: `<svg viewBox="0 0 40 40" class="fxico"><defs><radialGradient id="fxForge" cx="50%" cy="78%"><stop offset="0" stop-color="#fef08a"/><stop offset="45%" stop-color="#f97316"/><stop offset="100%" stop-color="#7f1d1d" stop-opacity="0.4"/></radialGradient></defs>
+    <path d="M20,5 Q13,16 16,22 Q11,20 14,29 Q16,35 20,35 Q24,35 26,29 Q29,20 24,22 Q27,16 20,5 Z" fill="url(#fxForge)"><animate attributeName="opacity" values="1;0.78;1" dur="1.1s" repeatCount="indefinite"/></path>
+    <path d="M20,14 Q17,23 20,31 Q23,23 20,14 Z" fill="#fef9c3" opacity="0.85"/></svg>`,
+  arch: `<svg viewBox="0 0 40 40" class="fxico"><g><circle cx="20" cy="20" r="7" fill="none" stroke="#34d399" stroke-width="3"/>
+    <g stroke="#6ee7b7" stroke-width="3" stroke-linecap="round"><line x1="20" y1="6" x2="20" y2="10.5"/><line x1="20" y1="29.5" x2="20" y2="34"/><line x1="6" y1="20" x2="10.5" y2="20"/><line x1="29.5" y1="20" x2="34" y2="20"/><line x1="10" y1="10" x2="13.5" y2="13.5"/><line x1="26.5" y1="26.5" x2="30" y2="30"/><line x1="30" y1="10" x2="26.5" y2="13.5"/><line x1="13.5" y1="26.5" x2="10" y2="30"/></g>
+    <animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20" dur="10s" repeatCount="indefinite"/></g><circle cx="20" cy="20" r="3" fill="#d1fae5"/></svg>`,
+  alch: `<svg viewBox="0 0 40 40" class="fxico"><path d="M17,8 L17,16 L10,30 Q9,34 14,34 L26,34 Q31,34 30,30 L23,16 L23,8 Z" fill="none" stroke="#c084fc" stroke-width="1.5"/>
+    <path d="M13,26 L27,26 L30,30 Q31,34 26,34 L14,34 Q9,34 10,30 Z" fill="#a855f7" opacity="0.6"/>
+    <rect x="15" y="5.5" width="10" height="3" rx="1" fill="#e9d5ff"/>
+    <circle cx="18" cy="29" r="1.3" fill="#f3e8ff"><animate attributeName="cy" values="31;24;31" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0;0.9" dur="2s" repeatCount="indefinite"/></circle>
+    <circle cx="23" cy="30" r="1" fill="#f3e8ff"><animate attributeName="cy" values="31;25;31" dur="2.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.8;0;0.8" dur="2.6s" repeatCount="indefinite"/></circle></svg>`,
+  void: `<svg viewBox="0 0 40 40" class="fxico"><defs><radialGradient id="fxVoidI" cx="50%" cy="50%"><stop offset="0" stop-color="#0b0820"/><stop offset="55%" stop-color="#4c1d95"/><stop offset="100%" stop-color="#818cf8" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="20" cy="20" rx="14" ry="7" fill="url(#fxVoidI)"/>
+    <ellipse cx="20" cy="20" rx="14" ry="7" fill="none" stroke="#818cf8" stroke-width="1.5"><animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20" dur="7s" repeatCount="indefinite"/></ellipse>
+    <ellipse cx="20" cy="20" rx="7" ry="3.5" fill="#1e1b4b"/>
+    <circle cx="20" cy="20" r="2" fill="#c7d2fe"><animate attributeName="opacity" values="1;0.3;1" dur="1.5s" repeatCount="indefinite"/></circle></svg>`,
+  cosmic: `<svg viewBox="0 0 40 40" class="fxico"><polygon points="20,4 24,15 36,15 26,22 30,34 20,27 10,34 14,22 4,15 16,15" fill="#fcd34d" stroke="#fef08a" stroke-width="1"><animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20" dur="22s" repeatCount="indefinite"/></polygon>
+    <circle cx="20" cy="20" r="3" fill="#fffbeb"><animate attributeName="r" values="2.5;4;2.5" dur="2s" repeatCount="indefinite"/></circle></svg>`,
+};
+
+function upgradeIconHTML(u) {
+  if (u.type === 'building') {
+    const b = BUILDINGS.find(x => x.id === u.target);
+    if (b) return b.icon;
+  }
+  if (u.type === 'click')   return FX_ICONS.blade;
+  if (u.type === 'global')  return FX_ICONS.orb;
+  if (u.type === 'synergy') return FX_ICONS.web;
+  return FX_ICONS.orb;
+}
+const SKILL_BRANCH_ICON = { forge:FX_ICONS.forge, arch:FX_ICONS.arch, alch:FX_ICONS.alch, void:FX_ICONS.void, cosmic:FX_ICONS.cosmic };
+
 /* ===== UPGRADES ===== */
 function renderUpgrades() {
   const list = document.getElementById('upgrades-list');
@@ -372,11 +427,14 @@ function renderUpgrades() {
   for (const u of available) {
     const canAfford = G.aether >= u.cost;
     const card = document.createElement('div');
-    const typeCls = u.type==='click'?'click-type':u.type==='global'?'global-type':u.type==='synergy'?'synergy-type':'';
+    const typeCls = u.type==='click'?'click-type':u.type==='global'?'global-type':u.type==='synergy'?'synergy-type':'building-type';
     card.className = `upgrade-card ${typeCls} ${canAfford?'':'cant-afford'}`;
     card.innerHTML = `
-      <div class="ug-head"><div class="ug-ico">${u.icon}</div><div class="ug-name">${u.name}</div></div>
-      <div class="ug-desc">${u.desc}</div>
+      <div class="ug-ico">${upgradeIconHTML(u)}</div>
+      <div class="ug-body">
+        <div class="ug-name">${u.name}</div>
+        <div class="ug-eff">${u.effect}</div>
+      </div>
       <div class="ug-cost">${fmt(u.cost)} ◈</div>`;
     card.addEventListener('click', ()=>buyUpgrade(u.id));
     card.addEventListener('mouseenter', e=>showUpgradeTooltip(u, e));
@@ -421,10 +479,11 @@ function renderSkillTree() {
       else if (!unlocked) cls += ' locked';
       else cls += ' unlocked';
       nodesHTML += `<div class="${cls}" data-branch="${key}" data-idx="${idx}">
-        ${node.icon}<span class="sn-level">${owned?'✓':node.cost}</span>
+        <div class="sn-ico">${SKILL_BRANCH_ICON[key]||''}</div>
+        <span class="sn-level">${owned?'✓':node.cost}</span>
       </div>`;
     });
-    div.innerHTML = `<div class="sb-head">${branch.icon} ${branch.name}</div><div class="sb-nodes">${nodesHTML}</div>`;
+    div.innerHTML = `<div class="sb-head"><span class="sb-head-ico">${SKILL_BRANCH_ICON[key]||''}</span> ${branch.name}</div><div class="sb-nodes">${nodesHTML}</div>`;
     div.querySelectorAll('.skill-node').forEach(el => {
       const idx = parseInt(el.dataset.idx);
       const bKey = el.dataset.branch;

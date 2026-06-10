@@ -112,10 +112,10 @@ function calcBuildingMult(id) {
   }
   // Owned-count milestone bonus (×2 per threshold reached)
   mult *= calcBuildingMilestoneMult(id);
-  if (hasSkill('a3')) mult *= 1.08;
+  if (hasSkill('a3')) mult *= 1.10;
   if (hasSkill('a6')) mult *= 1.25;
-  if (hasSkill('al3')) mult *= 1.12;
-  if (hasSkill('al4')) mult *= 1.20;
+  if (hasSkill('al3')) mult *= 1.15;
+  if (hasSkill('al4')) mult *= 1.25;
   if (hasSkill('al6')) mult *= 1.40;
   if (hasSkill('a4')) {
     let bonus = 0;
@@ -169,9 +169,9 @@ function calcClickPower() {
   for (const u of UPGRADES) {
     if (u.target === 'click' && G.upgrades[u.id]) base *= u.mult;
   }
-  if (hasSkill('f1')) base *= 1.15;
-  if (hasSkill('f2')) base *= 1.30;
-  if (hasSkill('f4')) base *= 1.60;
+  if (hasSkill('f1')) base *= 1.20;
+  if (hasSkill('f2')) base *= 1.40;
+  if (hasSkill('f4')) base *= 1.80;
   if (hasSkill('al2')) base += calcCPS() / 1000 * 0.1;
   if (hasSkill('al6')) base *= 1.50;
   for (const item of VOID_SHOP) {

@@ -389,27 +389,35 @@ body.egg-rainbow #game { animation:eggHue 2s linear infinite; }
 .realm-stat { font-size:10px; color:var(--greenL); margin-top:5px; font-weight:600; opacity:0.9; }
 
 /* ====================================================  UPGRADES  */
-#upgrades-list { flex:1; overflow-y:auto; padding:8px; display:grid; grid-template-columns:1fr 1fr; gap:6px; align-content:start; }
+#upgrades-list { flex:1; overflow-y:auto; padding:9px; display:flex; flex-direction:column; gap:7px; }
 
-.upgrade-card { background:var(--card); border:1px solid var(--border); border-radius:9px;
-    padding:10px; cursor:pointer; transition:all .15s; position:relative; overflow:hidden; }
-.upgrade-card::after { content:''; position:absolute; bottom:0; left:0; right:0; height:2px;
-    background:var(--aether2); transform:scaleX(0); transition:transform .15s; }
-.upgrade-card:hover:not(.cant-afford)::after { transform:scaleX(1); }
-.upgrade-card:hover:not(.cant-afford) { background:var(--card2); border-color:var(--aether2);
-    box-shadow:0 0 14px rgba(124,58,237,0.2); transform:translateY(-1px); }
-.upgrade-card.cant-afford { opacity:0.6; cursor:not-allowed; }
+.upgrade-card { --uc:#a855f7; display:flex; align-items:center; gap:12px;
+    background:linear-gradient(135deg, var(--card), color-mix(in srgb, var(--uc) 9%, var(--card)));
+    border:1px solid var(--border); border-left:3px solid var(--uc); border-radius:11px;
+    padding:10px 13px; cursor:pointer; position:relative; overflow:hidden;
+    transition:transform .15s, box-shadow .15s, border-color .15s, background .15s; }
+.upgrade-card:hover:not(.cant-afford) { background:var(--card2); border-color:var(--uc);
+    box-shadow:0 4px 22px -6px var(--uc); transform:translateY(-2px); }
+.upgrade-card.cant-afford { opacity:0.55; cursor:not-allowed; }
+@keyframes ugBuyPop { 0%{transform:scale(1);}40%{transform:scale(1.18) rotate(-5deg);}100%{transform:scale(1);} }
 
-.ug-head { display:flex; align-items:center; gap:6px; margin-bottom:5px; }
-.ug-ico { width:24px; height:24px; border-radius:50%; background:var(--aether); display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; }
-.ug-name { font-size:12px; font-weight:700; color:var(--text); }
-.ug-desc { font-size:10px; color:var(--textd); line-height:1.3; }
-.ug-cost { font-size:10px; color:var(--goldL); margin-top:4px; font-weight:600; }
+.ug-ico { width:46px; height:46px; border-radius:11px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--uc) 20%, #06061a), #06061a);
+    border:1px solid color-mix(in srgb, var(--uc) 45%, var(--border));
+    box-shadow:inset 0 0 12px -3px var(--uc); }
+.ug-ico svg { width:36px; height:36px; filter:drop-shadow(0 0 3px color-mix(in srgb, var(--uc) 60%, transparent)); }
 
-.upgrade-card.click-type .ug-ico { background:var(--cyan); }
-.upgrade-card.global-type .ug-ico { background:var(--gold); color:#000; }
-.upgrade-card.synergy-type .ug-ico { background:#14b8a6; }
-.upgrade-card.synergy-type { border-color:rgba(20,184,166,0.4); }
+.ug-body { flex:1; min-width:0; }
+.ug-name { font-size:13px; font-weight:800; color:var(--text); }
+.ug-eff { font-size:11px; color:var(--greenL); margin-top:2px; font-weight:600;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ug-cost { font-size:12px; color:var(--goldL); font-weight:700; flex-shrink:0; text-align:right; }
+
+.upgrade-card.click-type   { --uc:#22d3ee; }
+.upgrade-card.global-type  { --uc:#fbbf24; }
+.upgrade-card.synergy-type { --uc:#2dd4bf; }
+.upgrade-card.building-type { --uc:#a855f7; }
 
 /* ====================================================  SPIN TAB  */
 #spin-ui { flex:1; display:flex; flex-direction:column; align-items:center;
@@ -494,19 +502,28 @@ body.egg-rainbow #game { animation:eggHue 2s linear infinite; }
 .skill-branch { background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
 .sb-head { padding:7px 12px; font-size:11px; font-weight:800; text-transform:uppercase;
     letter-spacing:1px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:6px; }
-.sb-nodes { padding:8px; display:flex; gap:5px; flex-wrap:wrap; }
+.sb-nodes { padding:9px; display:flex; gap:8px; flex-wrap:wrap; }
+.sb-head-ico { width:20px; height:20px; display:inline-flex; vertical-align:middle; }
+.sb-head-ico svg { width:20px; height:20px; }
 
-.skill-node { width:42px; height:42px; border-radius:8px; border:2px solid var(--border2);
-    background:var(--surf); display:flex; align-items:center; justify-content:center;
-    cursor:pointer; transition:all .15s; font-size:17px; position:relative; }
-.skill-node:hover:not(.locked):not(.maxed) { border-color:var(--aether2); box-shadow:0 0 14px var(--shadow); transform:scale(1.1); }
-.skill-node.unlocked { border-color:var(--aether); background:rgba(124,58,237,0.15); }
-.skill-node.maxed { border-color:var(--gold); background:rgba(245,158,11,0.12); }
-.skill-node.locked { opacity:0.3; cursor:not-allowed; }
+.skill-node { width:50px; height:50px; border-radius:12px; border:2px solid var(--border2);
+    background:radial-gradient(circle at 50% 40%, #14122e, #06061a);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; transition:transform .15s, box-shadow .15s, border-color .15s, filter .15s;
+    position:relative; }
+.sn-ico { width:36px; height:36px; display:flex; align-items:center; justify-content:center; }
+.sn-ico svg { width:36px; height:36px; }
+.skill-node:hover:not(.locked):not(.maxed) { border-color:var(--aether2); box-shadow:0 0 16px var(--shadow); transform:scale(1.12); }
+.skill-node.unlocked { border-color:var(--aether2); background:radial-gradient(circle at 50% 40%, rgba(124,58,237,0.3), #06061a);
+    box-shadow:0 0 12px -2px var(--shadow); animation:snAvail 2.6s ease-in-out infinite; }
+@keyframes snAvail { 0%,100%{box-shadow:0 0 8px -2px var(--shadow);} 50%{box-shadow:0 0 18px 0 var(--shadow);} }
+.skill-node.maxed { border-color:var(--gold); background:radial-gradient(circle at 50% 40%, rgba(245,158,11,0.22), #06061a);
+    box-shadow:0 0 14px -2px rgba(245,158,11,0.6); }
+.skill-node.locked { opacity:0.32; cursor:not-allowed; filter:grayscale(0.6); }
 
-.sn-level { position:absolute; bottom:-2px; right:-2px; background:var(--aether);
-    border-radius:4px; width:14px; height:14px; font-size:8px; font-weight:700;
-    display:flex; align-items:center; justify-content:center; color:#fff; }
+.sn-level { position:absolute; bottom:-4px; right:-4px; background:var(--aether2);
+    border-radius:6px; min-width:16px; height:16px; padding:0 3px; font-size:9px; font-weight:800;
+    display:flex; align-items:center; justify-content:center; color:#fff; border:1px solid rgba(0,0,0,0.4); }
 .skill-node.maxed .sn-level { background:var(--gold); color:#000; }
 
 .branch-forge .sb-head { background:rgba(239,68,68,0.12); color:#fca5a5; }
