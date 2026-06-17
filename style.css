@@ -4,13 +4,16 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-    --bg:       #060614;
-    --bg2:      #09091f;
-    --surf:     #0c0c28;
-    --card:     #111132;
-    --card2:    #18185a;
-    --border:   #23235a;
-    --border2:  #35358a;
+    /* Deep-space base — kept dark & cosmic so the crystal ball + starfield read */
+    --bg:       #070611;
+    --bg2:      #0b0a16;
+    /* Chrome surfaces pivoted to dark iron / oiled brass (steampunk hull) */
+    --surf:     #14110b;
+    --card:     #1b1710;
+    --card2:    #2b2316;
+    --border:   #4a3a1e;
+    --border2:  #7a5e2e;
+    /* "Aether energy" — still cosmic violet, now the glow that powers the brass */
     --aether:   #7c3aed;
     --aether2:  #a855f7;
     --aether3:  #c084fc;
@@ -24,9 +27,10 @@
     --orange:   #f97316;
     --pink:     #ec4899;
     --void:     #4c1d95;
-    --text:     #e0deff;
-    --textd:    #7070a8;
-    --textdd:   #404060;
+    /* Warm parchment-tinted text reads on brass without losing contrast */
+    --text:     #ece2cf;
+    --textd:    #9a8763;
+    --textdd:   #5c4e34;
     --shadow:   rgba(124,58,237,0.45);
     --shadow2:  rgba(168,85,247,0.3);
     --rarity-c: #9ca3af;
@@ -34,6 +38,18 @@
     --rarity-r: #60a5fa;
     --rarity-e: #a855f7;
     --rarity-l: #f59e0b;
+
+    /* ===== Steampunk metal palette ===== */
+    --brass:    #c9a44c;
+    --brass2:   #e8c976;
+    --brassD:   #6e5524;
+    --copper:   #b87333;
+    --bronze:   #cd7f32;
+    --iron:     #17130c;
+    --iron2:    #241d12;
+    --rivet:    radial-gradient(circle at 50% 40%, #f0d990 0%, #c9a44c 38%, #6e5524 70%, #2a2009 100%);
+    --metal-panel: linear-gradient(160deg, #221c12 0%, #18130c 45%, #120e08 100%);
+    --metal-raise: linear-gradient(180deg, #2c2415 0%, #201a10 55%, #181308 100%);
 }
 
 html, body { width:100%; height:100%; background:var(--bg); color:var(--text);
@@ -50,13 +66,39 @@ html, body { width:100%; height:100%; background:var(--bg); color:var(--text);
 
 #content { display:flex; flex:1; overflow:hidden; }
 
-#left-panel { width:300px; flex-shrink:0; display:flex; flex-direction:column;
-    background:var(--surf); border-right:1px solid var(--border); overflow:hidden; }
+#left-panel { width:300px; flex-shrink:0; display:flex; flex-direction:column; position:relative;
+    background:var(--surf); border-right:1px solid var(--border); overflow:hidden;
+    transition:width .28s ease; }
 
 #mid-panel { flex:1; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
 
-#right-panel { width:310px; flex-shrink:0; display:flex; flex-direction:column;
-    background:var(--surf); border-left:1px solid var(--border); overflow:hidden; }
+#right-panel { width:310px; flex-shrink:0; display:flex; flex-direction:column; position:relative;
+    background:var(--surf); border-left:1px solid var(--border); overflow:hidden;
+    transition:width .28s ease; }
+
+/* ===== COLLAPSIBLE SIDE PANELS =====
+   Each side panel can collapse to a thin rail so the player can focus on the
+   middle (buildings/upgrades). State persists in G.settings. */
+.panel-toggle { position:absolute; top:8px; z-index:30; width:22px; height:32px;
+    display:grid; place-items:center; cursor:pointer; padding:0;
+    background:var(--card); border:1px solid var(--border); color:var(--textd);
+    border-radius:6px; transition:color .15s, border-color .15s, left .28s ease, right .28s ease; }
+.panel-toggle:hover { color:var(--aetherL); border-color:var(--aether2); }
+.panel-toggle .pt-chev { width:13px; height:13px; transition:transform .28s ease; }
+.pt-left  { right:6px; }
+.pt-right { left:6px; }
+.pt-right .pt-chev { transform:rotate(180deg); }   /* points right = "collapse →" */
+/* Clear space for the right panel's top-left toggle so it doesn't cover a tab. */
+#right-panel .rtabs { padding-left:30px; }
+
+/* Collapsed: shrink to a rail, hide everything but the toggle, center & flip it. */
+#left-panel.collapsed, #right-panel.collapsed { width:40px; }
+#left-panel.collapsed  > :not(.panel-toggle),
+#right-panel.collapsed > :not(.panel-toggle) { display:none; }
+#left-panel.collapsed  .panel-toggle,
+#right-panel.collapsed .panel-toggle { left:50%; right:auto; transform:translateX(-50%); }
+#left-panel.collapsed  .pt-chev { transform:rotate(180deg); }  /* now points right = expand */
+#right-panel.collapsed .pt-chev { transform:rotate(0); }       /* now points left = expand */
 
 /* ====================================================  HEADER  */
 #header { display:flex; align-items:center; gap:10px; padding:0 14px; height:52px;
@@ -79,24 +121,41 @@ html, body { width:100%; height:100%; background:var(--bg); color:var(--text);
     transition:border-color .15s; cursor:default; }
 .res-chip:hover { border-color:var(--aether2); }
 
-.res-orb { width:26px; height:26px; border-radius:50%; flex-shrink:0; }
-.aether-orb-ico { background:radial-gradient(circle at 35% 35%,#c084fc,#7c3aed,#2e0060);
-    box-shadow:0 0 10px #7c3aed,0 0 20px rgba(124,58,237,0.3); animation:resGlow 2s ease-in-out infinite; }
-.void-orb-ico { background:radial-gradient(circle at 35% 35%,#8b5cf6,#4c1d95); box-shadow:0 0 8px #6d28d9; }
-.soul-orb-ico { background:radial-gradient(circle at 35% 35%,#f9a8d4,#ec4899); box-shadow:0 0 8px #ec4899; }
-.token-orb-ico { background:radial-gradient(circle at 35% 35%,#fde68a,#f59e0b); box-shadow:0 0 8px #f59e0b; }
-@keyframes resGlow { 0%,100%{box-shadow:0 0 10px #7c3aed,0 0 20px rgba(124,58,237,0.3);}
-    50%{box-shadow:0 0 18px #a855f7,0 0 40px rgba(168,85,247,0.4);} }
+/* Currency icons — animated inline SVGs (match the building-icon quality). Each
+   gets a soft drop-shadow tinted to its currency + a gentle idle float. */
+.res-svg { width:27px; height:27px; flex-shrink:0; overflow:visible;
+    animation:resFloat 3.4s ease-in-out infinite; }
+.ico-aether { filter:drop-shadow(0 0 4px rgba(168,85,247,0.75)); }
+.ico-void   { filter:drop-shadow(0 0 4px rgba(124,58,237,0.7));  animation-delay:-0.6s; }
+.ico-soul   { filter:drop-shadow(0 0 4px rgba(236,72,153,0.7));  animation-delay:-1.2s; }
+.ico-token  { filter:drop-shadow(0 0 4px rgba(245,158,11,0.75)); animation-delay:-1.8s; }
+@keyframes resFloat { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-1.5px);} }
+/* Slow coin flip for the spin-token star */
+.ico-token .token-flip { transform-box:fill-box; transform-origin:center;
+    animation:tokenFlip 4.5s ease-in-out infinite; }
+@keyframes tokenFlip { 0%,100%{transform:rotateY(0);} 50%{transform:rotateY(180deg);} }
 
 .res-label { font-size:9px; color:var(--textd); text-transform:uppercase; letter-spacing:1px; }
 .res-val { font-size:15px; font-weight:700; color:var(--aetherL); line-height:1; }
 .res-sub { font-size:10px; color:var(--green); }
 
-#header-btns { display:flex; gap:5px; flex-shrink:0; }
-.hbtn { background:var(--card); border:1px solid var(--border); color:var(--text); border-radius:7px;
-    padding:5px 10px; cursor:pointer; font-size:12px; font-weight:600; transition:all .15s; }
-.hbtn:hover { background:var(--card2); border-color:var(--aether2); box-shadow:0 0 10px var(--shadow); }
-.hbtn.danger:hover { border-color:var(--red); box-shadow:0 0 10px rgba(239,68,68,0.4); }
+#header-btns { display:flex; gap:6px; flex-shrink:0; }
+/* Compact icon buttons — square, glyph-only (label via title/aria) to declutter
+   the header. SVGs inherit `currentColor` so they pick up the theme tint. */
+.hbtn { display:grid; place-items:center; width:32px; height:32px; padding:0;
+    background:var(--card); border:1px solid var(--border); color:var(--text);
+    border-radius:8px; cursor:pointer; transition:all .15s; }
+.hbtn svg { width:17px; height:17px; display:block; }
+.hbtn:hover { background:var(--card2); border-color:var(--aether2); color:var(--aetherL);
+    box-shadow:0 0 10px var(--shadow); }
+.hbtn.danger:hover { border-color:var(--red); color:#fca5a5; box-shadow:0 0 10px rgba(239,68,68,0.4); }
+/* Fullscreen-active highlight (replaces the old "Exit" text swap) */
+.hbtn.active { border-color:var(--aether2); color:var(--aetherL); }
+/* Save confirmation — flash green + swap the disk glyph for a check, without
+   clobbering the inline SVG via textContent. */
+.hbtn.saved { border-color:var(--green); color:var(--green); }
+.hbtn.saved svg { display:none; }
+.hbtn.saved::after { content:'✓'; font-size:16px; font-weight:900; line-height:1; }
 
 /* ====================================================  ORB AREA  */
 #orb-area { position:relative; flex-shrink:0; height:310px; display:flex;
@@ -166,6 +225,8 @@ html, body { width:100%; height:100%; background:var(--bg); color:var(--text);
     padding:6px 16px; backdrop-filter:blur(8px); }
 .metric { display:flex; align-items:center; gap:4px; font-size:12px; }
 .met-ico { font-size:11px; opacity:0.6; }
+.met-svg { width:13px; height:13px; flex-shrink:0; opacity:0.85;
+    filter:drop-shadow(0 0 2px rgba(0,0,0,0.4)); }
 .met-val { font-weight:700; color:var(--aetherL); font-size:13px; }
 .met-lbl { color:var(--textd); font-size:10px; }
 .metric-sep { width:1px; height:16px; background:var(--border); }
@@ -507,18 +568,20 @@ body.egg-rainbow #game { animation:eggHue 2s linear infinite; }
 .skill-branch { background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
 .sb-head { padding:7px 12px; font-size:11px; font-weight:800; text-transform:uppercase;
     letter-spacing:1px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:6px; }
-.sb-nodes { padding:11px 9px; display:grid; grid-template-columns:repeat(auto-fill, 50px);
-    gap:14px 12px; justify-content:start; }
+/* All 6 nodes in ONE row so there's no wrapped 2nd row to clip (the branch box
+   is overflow:hidden). Nodes shrink slightly to fit the narrow right panel. */
+.sb-nodes { padding:11px 7px; display:grid; grid-template-columns:repeat(6, 1fr);
+    gap:0 3px; justify-items:center; align-items:center; }
 .sb-head-ico { width:20px; height:20px; display:inline-flex; vertical-align:middle; }
 .sb-head-ico svg { width:20px; height:20px; }
 
-.skill-node { width:50px; height:50px; border-radius:12px; border:2px solid var(--border2);
+.skill-node { width:40px; height:40px; border-radius:10px; border:2px solid var(--border2);
     background:radial-gradient(circle at 50% 40%, #14122e, #06061a);
     display:flex; align-items:center; justify-content:center;
     cursor:pointer; transition:transform .15s, box-shadow .15s, border-color .15s, filter .15s;
     position:relative; }
-.sn-ico { width:36px; height:36px; display:flex; align-items:center; justify-content:center; pointer-events:none; }
-.sn-ico svg { width:36px; height:36px; display:block; }
+.sn-ico { width:26px; height:26px; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+.sn-ico svg { width:26px; height:26px; display:block; }
 .skill-node:hover:not(.locked):not(.maxed) { border-color:var(--aether2); box-shadow:0 0 16px var(--shadow); transform:scale(1.12); }
 .skill-node.unlocked { border-color:var(--aether2); background:radial-gradient(circle at 50% 40%, rgba(124,58,237,0.3), #06061a);
     box-shadow:0 0 12px -2px var(--shadow); animation:snAvail 2.6s ease-in-out infinite; }
@@ -593,14 +656,15 @@ body.egg-rainbow #game { animation:eggHue 2s linear infinite; }
 
 /* ====================================================  VOID TREE PORTAL BUTTON  */
 .vt-open-btn {
-  flex:1; padding:8px 4px;
+  display:block; width:calc(100% - 24px); margin:10px 12px; padding:12px;
   background:linear-gradient(135deg,rgba(124,58,237,0.18),rgba(139,92,246,0.06));
-  border:none; border-bottom:2px solid var(--aether2);
-  color:#c084fc; cursor:pointer; font-size:11px; font-weight:800;
-  text-transform:uppercase; letter-spacing:.6px; transition:all .2s; }
+  border:2px solid var(--aether2); border-radius:10px;
+  color:#c084fc; cursor:pointer; font-size:13px; font-weight:800;
+  text-transform:uppercase; letter-spacing:1px; transition:all .2s; }
 .vt-open-btn:hover {
   background:linear-gradient(135deg,rgba(124,58,237,0.32),rgba(139,92,246,0.18));
-  color:#e9d5ff; filter:drop-shadow(0 0 8px rgba(168,85,247,0.6)); }
+  color:#e9d5ff; transform:translateY(-1px);
+  filter:drop-shadow(0 0 8px rgba(168,85,247,0.6)); }
 
 /* ====================================================  VOID TREE FULL-SCREEN OVERLAY  */
 #vt-overlay {
@@ -962,8 +1026,14 @@ body.egg-rainbow #game { animation:eggHue 2s linear infinite; }
 .hidden { display:none !important; }
 
 @keyframes shimmer { 0%{background-position:-200% center;} 100%{background-position:200% center;} }
-.new-available { animation:newPulse 1s ease-in-out 3; }
-@keyframes newPulse { 0%,100%{box-shadow:0 0 0 rgba(124,58,237,0);} 50%{box-shadow:0 0 20px rgba(124,58,237,0.6);} }
+/* Pulses a building card the instant it becomes affordable. Green to match the
+   "go / buy now" cue (and the session theme); a faint scale pop adds life. */
+.new-available { animation:newPulse 0.9s ease-in-out 3; }
+@keyframes newPulse {
+  0%,100% { box-shadow:0 0 0 0 rgba(16,185,129,0);          transform:scale(1); }
+  35%     { box-shadow:0 0 22px 2px rgba(16,185,129,0.65);  transform:scale(1.035); }
+  60%     { box-shadow:0 0 14px 0 rgba(110,231,183,0.45);   transform:scale(1.008); }
+}
 
 /* Stars background for orb area drawn on canvas */
 
@@ -979,3 +1049,194 @@ body.egg-rainbow #game { animation:eggHue 2s linear infinite; }
   to   { opacity:1; transform:translate(-50%,-50%) scale(1);   }
 }
 .vt-snode { animation:vtNodeIn 0.35s ease both; }
+
+/* ============================================================================
+   STEAMPUNK RETHEME  — brass / iron chrome over the cosmic core.
+   Appended last so it overrides the base theme. Touches colour & surface only;
+   the crystal-ball orb area and the star/galaxy canvases are left alone.
+   ============================================================================ */
+
+/* --- Side & header panels: riveted iron hull plating --- */
+#left-panel, #right-panel {
+  background: var(--metal-panel);
+  position: relative;
+  border-color: var(--brassD);
+  box-shadow: inset 0 0 60px rgba(0,0,0,0.55);
+}
+#left-panel { border-right:2px solid var(--brassD); }
+#right-panel { border-left:2px solid var(--brassD); }
+/* brass seam down the inner edge */
+#left-panel::after, #right-panel::after {
+  content:''; position:absolute; top:0; bottom:0; width:3px; z-index:5; pointer-events:none;
+  background:linear-gradient(180deg, var(--brass2), var(--brass) 20%, var(--brassD) 50%, var(--brass) 80%, var(--brass2));
+  box-shadow:0 0 8px rgba(201,164,76,0.4);
+}
+#left-panel::after { right:0; }
+#right-panel::after { left:0; }
+
+#header {
+  background:linear-gradient(180deg, #211a10 0%, #16110a 100%) !important;
+  border-bottom:2px solid var(--brassD);
+  box-shadow:0 3px 0 #0c0a06, 0 4px 18px rgba(0,0,0,0.6);
+}
+
+/* Rivet strip helper — a row of brass studs along a panel's top edge */
+.sb-head, #header {
+  position:relative;
+}
+.sb-head {
+  background:var(--metal-raise);
+  border-bottom:2px solid var(--brassD);
+  color:var(--brass2);
+  text-shadow:0 1px 2px #000, 0 0 10px rgba(201,164,76,0.25);
+  box-shadow:inset 0 1px 0 rgba(255,220,150,0.12), inset 0 -6px 10px rgba(0,0,0,0.4);
+}
+/* corner rivets on every section header */
+.sb-head::before, .sb-head::after {
+  content:''; position:absolute; top:50%; width:7px; height:7px; border-radius:50%;
+  transform:translateY(-50%); background:var(--rivet);
+  box-shadow:0 1px 1px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.4);
+}
+.sb-head::before { left:5px; }
+.sb-head::after  { right:5px; }
+
+/* --- Header buttons → bronze switches --- */
+.hbtn {
+  background:var(--metal-raise);
+  border:1px solid var(--brassD);
+  color:var(--brass2);
+  box-shadow:inset 0 1px 0 rgba(255,220,150,0.18), 0 2px 3px rgba(0,0,0,0.5);
+  text-shadow:0 1px 1px #000;
+}
+.hbtn:hover {
+  background:linear-gradient(180deg, #3a2f1a, #241c10);
+  border-color:var(--brass);
+  box-shadow:inset 0 1px 0 rgba(255,220,150,0.3), 0 0 12px rgba(201,164,76,0.45);
+}
+
+/* --- Tabs → engraved brass plates --- */
+.ltab, .rtab, .ptab {
+  color:var(--textd);
+  text-shadow:0 1px 1px #000;
+}
+.ltab.active, .rtab.active, .ptab.active {
+  color:var(--brass2) !important;
+  border-bottom-color:var(--brass) !important;
+  background:linear-gradient(180deg, rgba(201,164,76,0.14), transparent) !important;
+  text-shadow:0 0 10px rgba(232,201,118,0.5);
+}
+.ltab:hover, .rtab:hover, .ptab:hover { color:var(--brass2); }
+
+/* --- Cards → bolted brass-framed plates --- */
+.building-card, .upgrade-card, .ach-card, .abil-card, .quest-card {
+  background:var(--metal-raise) !important;
+  border:1px solid var(--brassD) !important;
+  border-radius:8px;
+  box-shadow:inset 0 1px 0 rgba(255,220,150,0.1), 0 2px 5px rgba(0,0,0,0.5);
+}
+.building-card:hover, .upgrade-card:hover:not(.cant-afford),
+.ach-card:hover, .abil-card:hover, .quest-card:hover {
+  border-color:var(--brass) !important;
+  box-shadow:inset 0 1px 0 rgba(255,220,150,0.2), 0 0 14px rgba(201,164,76,0.4) !important;
+}
+/* tiny corner rivets on building & upgrade cards */
+.building-card::after, .upgrade-card::after {
+  content:''; position:absolute; top:5px; right:5px; width:6px; height:6px; border-radius:50%;
+  background:var(--rivet); box-shadow:0 1px 1px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.4);
+  pointer-events:none; z-index:3;
+}
+.building-card, .upgrade-card { position:relative; }
+
+/* --- Resource chips → riveted gauges --- */
+.res-chip {
+  background:var(--metal-raise) !important;
+  border:1px solid var(--brassD) !important;
+  box-shadow:inset 0 1px 0 rgba(255,220,150,0.12), 0 2px 4px rgba(0,0,0,0.5);
+}
+.res-chip:hover { border-color:var(--brass) !important; }
+
+/* --- Skill nodes → brass cogs --- */
+.skill-node {
+  border:2px solid var(--brassD);
+  background:radial-gradient(circle at 50% 40%, #2a2114, #100c06) !important;
+  box-shadow:inset 0 1px 2px rgba(255,220,150,0.15), 0 2px 4px rgba(0,0,0,0.6);
+}
+.skill-node.unlocked {
+  border-color:var(--brass);
+  box-shadow:0 0 12px rgba(201,164,76,0.5), inset 0 0 8px rgba(232,201,118,0.2);
+}
+
+/* --- Void Tree open button → big brass lever --- */
+.vt-open-btn {
+  background:linear-gradient(180deg, #3a2d18, #241a0d) !important;
+  border:2px solid var(--brass) !important;
+  color:var(--brass2) !important;
+  text-shadow:0 1px 2px #000, 0 0 8px rgba(232,201,118,0.4);
+  box-shadow:inset 0 1px 0 rgba(255,220,150,0.25), 0 0 16px rgba(201,164,76,0.35);
+}
+
+/* --- Scrollbar → brass rail --- */
+::-webkit-scrollbar-thumb { background:var(--brassD); }
+::-webkit-scrollbar-thumb:hover { background:var(--brass); }
+::-webkit-scrollbar-track { background:#0d0a06; }
+
+/* --- Brass frame around the orb stage (keeps the crystal ball + space bg) --- */
+#orb-area {
+  border-bottom:2px solid var(--brassD) !important;
+  box-shadow:inset 0 0 70px rgba(0,0,0,0.6), inset 0 -3px 0 rgba(201,164,76,0.2);
+}
+
+/* --- Slowly turning gear watermark, faint, behind section headers --- */
+@keyframes spGear { to { transform:rotate(360deg); } }
+.sb-head .sb-head-ico {
+  filter:drop-shadow(0 0 4px rgba(201,164,76,0.5));
+}
+
+/* ===== WIPE / FRESH-START ANIMATION (green) =====
+   Full-screen flourish shown on "Delete Everything" before the reload. */
+#wipe-overlay {
+  position:fixed; inset:0; z-index:3000; overflow:hidden; pointer-events:all;
+  display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(circle at center, rgba(16,185,129,0.10), rgba(0,0,0,0.92));
+  animation:wipeFadeIn .22s ease both;
+}
+#wipe-overlay .wipe-ring {
+  position:absolute; left:50%; top:50%; width:40px; height:40px; border-radius:50%;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(circle, var(--greenL), var(--green) 38%, transparent 72%);
+  box-shadow:0 0 80px 24px var(--green);
+  animation:wipeBurst 1.4s cubic-bezier(.2,.7,.3,1) forwards;
+}
+#wipe-overlay .wipe-text {
+  position:relative; z-index:2; color:var(--greenL);
+  font-weight:800; font-size:20px; letter-spacing:2px; white-space:nowrap;
+  text-shadow:0 0 12px var(--green), 0 0 34px var(--green);
+  animation:wipeTextPulse 1.4s ease both;
+}
+#wipe-overlay .wipe-scan {
+  position:absolute; inset:0; pointer-events:none; mix-blend-mode:screen;
+  background:repeating-linear-gradient(0deg, transparent 0 3px, rgba(110,231,183,0.10) 3px 4px);
+  animation:wipeScan 1.4s linear both;
+}
+#wipe-overlay .wipe-flash {
+  position:absolute; inset:0; background:var(--greenL); opacity:0;
+  animation:wipeFlash 1.4s ease forwards;
+}
+@keyframes wipeFadeIn { from{opacity:0;} to{opacity:1;} }
+@keyframes wipeBurst {
+  0%   { width:40px;   height:40px;   opacity:.9; }
+  70%  { opacity:1; }
+  100% { width:3200px; height:3200px; opacity:0; }
+}
+@keyframes wipeTextPulse {
+  0%   { opacity:0; transform:scale(.82); }
+  20%  { opacity:1; transform:scale(1); }
+  78%  { opacity:1; transform:scale(1); }
+  100% { opacity:0; transform:scale(1.12); }
+}
+@keyframes wipeScan { from{background-position-y:0;} to{background-position-y:40px;} }
+@keyframes wipeFlash {
+  0%,68% { opacity:0; }
+  90%    { opacity:.95; }
+  100%   { opacity:1; }
+}

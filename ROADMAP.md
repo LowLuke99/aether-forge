@@ -23,13 +23,23 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done
       → `js/prestige.js`.
 - [ ] **Perf:** `renderRealm()` rebuilds all sprite SVGs on every buy; if late-game janky,
       switch to incremental sprite add (the `.realm-sprite.pop` CSS is already in place).
+      NOTE: `buyUpgrade()` now also calls `renderRealm()`/`renderBuildings()` — same
+      consideration applies there if it gets janky.
+
+## 🔧 Done 2026-06-09 (this session)
+- [x] **Save reliability:** 20s autosave + save on tab hide/close + backup key fallback.
+- [x] **Upgrade display bug:** CPS/building rates refresh immediately on upgrade purchase.
+- [x] **Void Tree:** cursor-edge panning + much wider (5200px) stage.
+- [x] **Steampunk retheme:** brass/iron chrome over the cosmic core (`style.css`).
 
 ## ✨ Polish / visual
-- [ ] Add a subtle **per-building unlock flash** the first time each new building is
-      affordable (the `.new-available` pulse class already exists in CSS).
+- [x] Add a subtle **per-building unlock flash** the first time each new building is
+      affordable (the `.new-available` pulse class already exists in CSS). → wired into
+      `updateBuildingAffordability` (rising-edge), recolored green. (2026-06-09)
 - [ ] Consider a **"reduce motion"** toggle that throttles canvas embers/shooting stars
       for lower-end machines.
-- [ ] Resource-bar chips for the new buildings' theme colors (optional flavor).
+- [x] Resource-bar currency icons upgraded to animated SVGs with per-currency tinted
+      glow (Aether/Void/Soul/Token) + orb-metric SVG glyphs. (2026-06-09)
 
 ## 🧪 Quality / housekeeping
 - [ ] Manual playtest pass: buy each new building + upgrade, confirm CPS/cost display,

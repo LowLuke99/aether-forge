@@ -1,5 +1,6 @@
 /* ===== SAVE / LOAD ===== */
 const SAVE_KEY = 'aetherForge_save_v2';
+const SAVE_KEY_BACKUP = 'aetherForge_save_v2_backup';
 
 /* UTF-8-safe base64. Plain btoa() throws on emoji / non-Latin1 chars (quests,
    abilities, and spin history all contain emoji), which silently broke saving. */
@@ -46,25 +47,78 @@ function getSaveObj() {
   };
 }
 
-function saveGame() {
+// Set true while a wipe is in progress so no autosave / unload handler can
+// re-persist state after we've cleared it (which would resurrect the save).
+let _wiping = false;
+
+function saveGame(opts) {
+  if (_wiping) return false;
   try {
-    localStorage.setItem(SAVE_KEY, _b64encode(JSON.stringify(getSaveObj())));
-    const btn = document.getElementById('btn-save');
-    if (btn) {
-      btn.textContent = '✓';
-      setTimeout(() => { btn.textContent = '💾'; }, 1500);
+    const encoded = _b64encode(JSON.stringify(getSaveObj()));
+    // Keep the previous good save as a backup before overwriting the primary,
+    // so a corrupt/interrupted write can never wipe all progress.
+    const prev = localStorage.getItem(SAVE_KEY);
+    if (prev) localStorage.setItem(SAVE_KEY_BACKUP, prev);
+    localStorage.setItem(SAVE_KEY, encoded);
+
+    // Skip the UI flourish for silent/background saves (e.g. on tab close).
+    if (!opts || !opts.silent) {
+      const btn = document.getElementById('btn-save');
+      if (btn) {
+        // Class-based so we don't overwrite the button's inline SVG icon.
+        btn.classList.add('saved');
+        setTimeout(() => btn.classList.remove('saved'), 1500);
+      }
     }
+    return true;
   } catch (e) {
     console.error('Save failed:', e);
+    return false;
+  }
+}
+
+/* Parse a stored save string into a validated object, or null if unusable. */
+function _parseSave(raw) {
+  if (!raw) return null;
+  try {
+    const data = JSON.parse(_b64decode(raw));
+    if (!data || !data.v) return null;
+    return data;
+  } catch (e) {
+    return null;
+  }
+}
+
+/* Save after a meaningful action (buying buildings/upgrades, prestige, etc.).
+   Fires immediately the first time, then at most once per second with a trailing
+   save — so a single click persists right away, but holding/spamming buys won't
+   hammer localStorage. This is the fix for "bought something, refreshed, lost it":
+   purchases no longer wait for the 20s autosave or the unload handler. */
+let _lastActionSave = 0, _saveTrailTimer = null;
+function scheduleSave() {
+  const now = Date.now();
+  const since = now - _lastActionSave;
+  if (since >= 1000) {
+    _lastActionSave = now;
+    saveGame({ silent: true });
+  } else if (!_saveTrailTimer) {
+    _saveTrailTimer = setTimeout(() => {
+      _saveTrailTimer = null;
+      _lastActionSave = Date.now();
+      saveGame({ silent: true });
+    }, 1000 - since);
   }
 }
 
 function loadGame() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return false;
-    const data = JSON.parse(_b64decode(raw));
-    if (!data || !data.v) return false;
+    // Prefer the primary save; fall back to the backup if it's missing or corrupt.
+    let data = _parseSave(localStorage.getItem(SAVE_KEY));
+    if (!data) {
+      data = _parseSave(localStorage.getItem(SAVE_KEY_BACKUP));
+      if (data) console.warn('Primary save unreadable — restored from backup.');
+    }
+    if (!data) return false;
 
     G.aether = data.aether || 0;
     G.totalAether = data.totalAether || 0;
@@ -98,7 +152,7 @@ function loadGame() {
     G._lifetimeVoidShards = data._lifetimeVoidShards || 0;
     G._maxCombo = data._maxCombo || 0;
     G.livingBonus = data.livingBonus || {};
-    G.settings = Object.assign({ bulk: 1 }, data.settings || {});
+    G.settings = Object.assign({ bulk: 1, leftCollapsed: false, rightCollapsed: false }, data.settings || {});
     G.abilityInventory = data.abilityInventory || {};
     G.abilityPassives = data.abilityPassives || {};
     G.activeAbilities = Array.isArray(data.activeAbilities) ? data.activeAbilities : [null, null, null];
@@ -157,18 +211,58 @@ function importSave() {
   }
 }
 
+/* Remove EVERY persisted key (primary + backup) so a reload starts truly fresh.
+   Removing only SAVE_KEY left the backup behind, which loadGame() restored — so
+   wiping appeared to do nothing. */
+function clearAllSaveData() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(SAVE_KEY_BACKUP);
+  } catch (e) { console.error('Wipe failed:', e); }
+}
+
+/* Full-screen green "reset" flourish, then run `done()` once it finishes. */
+function playWipeAnimation(done) {
+  const ov = document.createElement('div');
+  ov.id = 'wipe-overlay';
+  ov.innerHTML =
+    '<div class="wipe-scan"></div>' +
+    '<div class="wipe-ring"></div>' +
+    '<div class="wipe-text">⚡ RESETTING THE AETHER…</div>' +
+    '<div class="wipe-flash"></div>';
+  document.body.appendChild(ov);
+  setTimeout(done, 1400);
+}
+
 function wipeSave() {
   showModal('⚠ Wipe Save',
     'This will <strong>permanently delete</strong> all progress and cannot be undone.',
     [
       { label: 'Cancel', cls: 'mbtn-cancel' },
       { label: 'Delete Everything', cls: 'mbtn-danger', action: () => {
-        localStorage.removeItem(SAVE_KEY);
-        location.reload();
+        // Block all saves (trailing buy-save timer + unload handlers) for the
+        // rest of this page's life, then play the animation and clear storage.
+        _wiping = true;
+        playWipeAnimation(() => {
+          clearAllSaveData();
+          location.reload();
+        });
       }}
     ]
   );
 }
 
-// Auto-save every 60 seconds
-setInterval(saveGame, 60000);
+// Auto-save every 20 seconds (was 60s — shorter window of progress at risk).
+setInterval(() => saveGame({ silent: true }), 20000);
+
+// Save when the tab is hidden or the page is closing/reloading. This is the key
+// fix for "lose progress when a new version goes up": reloading to get a new
+// build now persists first. visibilitychange (hidden) is the most reliable
+// hook on mobile/desktop; pagehide covers reload/close as a backstop.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') saveGame({ silent: true });
+});
+window.addEventListener('pagehide', () => saveGame({ silent: true }));
+// beforeunload is the most reliable "page is going away" hook on desktop
+// refresh/close — a final backstop so the last action always persists.
+window.addEventListener('beforeunload', () => saveGame({ silent: true }));

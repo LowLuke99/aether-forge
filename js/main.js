@@ -24,9 +24,25 @@ function init() {
 
   // Header buttons
   document.getElementById('btn-save').addEventListener('click', saveGame);
+  document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
   document.getElementById('btn-export').addEventListener('click', exportSave);
   document.getElementById('btn-import').addEventListener('click', importSave);
   document.getElementById('btn-wipe').addEventListener('click', wipeSave);
+
+  // Collapsible side panels (state persists in G.settings)
+  setupPanelToggle('toggle-left', 'left-panel', 'leftCollapsed');
+  setupPanelToggle('toggle-right', 'right-panel', 'rightCollapsed');
+
+  // Keep the fullscreen button label in sync (incl. Esc / F11 exits)
+  document.addEventListener('fullscreenchange', updateFullscreenBtn);
+  // Press F to toggle fullscreen (ignored while typing)
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'f' && e.key !== 'F') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable) return;
+    toggleFullscreen();
+  });
 
   // Modal close on overlay
   document.getElementById('modal').addEventListener('click', e => {
@@ -98,6 +114,54 @@ function init() {
       }
     }
   }, 1000);
+}
+
+/* ===== COLLAPSIBLE SIDE PANELS ===== */
+function setupPanelToggle(btnId, panelId, settingKey) {
+  const btn = document.getElementById(btnId);
+  const panel = document.getElementById(panelId);
+  if (!btn || !panel) return;
+
+  const apply = (collapsed) => {
+    panel.classList.toggle('collapsed', collapsed);
+    btn.title = collapsed ? 'Expand panel' : 'Collapse panel';
+  };
+
+  // Restore saved state on load.
+  apply(!!(G.settings && G.settings[settingKey]));
+
+  btn.addEventListener('click', () => {
+    const collapsed = !panel.classList.contains('collapsed');
+    G.settings[settingKey] = collapsed;
+    apply(collapsed);
+    // The left panel hosts the orb canvas — re-fit it after the width tween.
+    if (panelId === 'left-panel' && typeof resizeCanvas === 'function') {
+      setTimeout(resizeCanvas, 300);
+    }
+    if (typeof scheduleSave === 'function') scheduleSave();
+  });
+}
+
+/* ===== FULLSCREEN ===== */
+function toggleFullscreen() {
+  const el = document.documentElement;
+  if (!document.fullscreenElement) {
+    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (req) req.call(el).catch(() => {});
+  } else {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+    if (exit) exit.call(document).catch(() => {});
+  }
+}
+
+function updateFullscreenBtn() {
+  const btn = document.getElementById('btn-fullscreen');
+  if (!btn) return;
+  // Icon is static now; reflect state via a highlight class + tooltip instead of
+  // swapping textContent (which would wipe the inline SVG).
+  const fs = !!document.fullscreenElement;
+  btn.classList.toggle('active', fs);
+  btn.title = fs ? 'Exit fullscreen (F)' : 'Toggle fullscreen (F)';
 }
 
 window.addEventListener('DOMContentLoaded', init);

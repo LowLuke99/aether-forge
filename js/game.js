@@ -353,6 +353,10 @@ function handleOrbClick(e) {
 
   // Pulse ring animation
   animateOrbPulse();
+
+  // Persist click progress too (throttled to ≤1 write/sec) so refreshing right
+  // after clicking — not just after a buy — keeps the aether you earned.
+  if (typeof scheduleSave === 'function') scheduleSave();
 }
 
 function animateOrbPulse() {
@@ -395,6 +399,7 @@ function buyBuilding(id, n) {
   if (crossed && typeof buildingMilestoneCelebrate === 'function') {
     buildingMilestoneCelebrate(b, crossed, calcBuildingMilestoneMult(id));
   }
+  if (typeof scheduleSave === 'function') scheduleSave();
 }
 
 /* ===== BUY UPGRADE ===== */
@@ -407,6 +412,13 @@ function buyUpgrade(id) {
   logMsg(`Purchased: ${u.name}`);
   notify('Upgrade!', `${u.name} — ${u.effect}`, 'upgrade');
   renderUpgrades();
+  // Refresh the CPS/header and building cards immediately so the new multiplier
+  // shows right away — previously the display stayed stale until the next
+  // building purchase triggered a re-render.
+  if (typeof updateUI === 'function') updateUI();
+  if (typeof renderBuildings === 'function') renderBuildings();
+  if (typeof renderRealm === 'function') renderRealm();
+  if (typeof scheduleSave === 'function') scheduleSave();
 }
 
 /* ===== UNLOCK SKILL ===== */
@@ -422,6 +434,7 @@ function unlockSkill(branchKey, nodeIdx) {
   logMsg(`Learned: ${node.name}`);
   notify('⚡ Skill!', `${node.name} — ${node.effect}`, 'skill');
   renderSkillTree();
+  if (typeof scheduleSave === 'function') scheduleSave();
 }
 
 /* ===== AVAILABLE UPGRADES ===== */

@@ -175,6 +175,7 @@ function buyVoidTreeNode(id) {
   G.prestige.voidTree[id] = true;
   notify('🌑 Void Node!', `${node.icon} ${node.name} — ${node.effect}`, 'skill');
   logMsg(`Void Tree: ${node.name}`);
+  if (typeof scheduleSave === 'function') scheduleSave();
   return true;
 }
 
@@ -223,6 +224,7 @@ function doRebirth() {
   logMsg(`Rebirth #${G.prestige.rebirths} — +${fmt(gained)} Void Shards`);
 
   renderPrestige(); renderSkillTree(); renderBuildings(); renderUpgrades(); renderAchievements();
+  if (typeof scheduleSave === 'function') scheduleSave();
 }
 
 function doAwakening() {
@@ -240,6 +242,7 @@ function doAwakening() {
   notify('🌅 Awakening!', `Gained ${fmt(gained)} Soul Crystals!`, 'ach');
   logMsg(`Awakening #${G.prestige.awakenings} — +${fmt(gained)} Soul Crystals`);
   renderPrestige(); renderSkillTree(); renderBuildings(); renderUpgrades(); renderAchievements();
+  if (typeof scheduleSave === 'function') scheduleSave();
 }
 
 function doTranscendence() {
@@ -252,6 +255,7 @@ function doTranscendence() {
   notify('✨ TRANSCENDENCE!', `You have transcended! +30 SP, ×${G.prestige.transcendences*0.5+1} permanent multiplier!`, 'ach');
   logMsg(`Transcendence #${G.prestige.transcendences}`);
   renderPrestige(); renderSkillTree();
+  if (typeof scheduleSave === 'function') scheduleSave();
 }
 
 function resetRun(keepSkills, keepSP, bonusSP=0) {
@@ -294,6 +298,7 @@ function buyVoidShopItem(id) {
   notify('⬥ Void Upgrade!',`${item.name} purchased!`,'skill');
   logMsg(`Void Shop: ${item.name}`);
   renderPrestige();
+  if (typeof scheduleSave === 'function') scheduleSave();
 }
 
 function buySoulShopItem(id) {
@@ -305,6 +310,7 @@ function buySoulShopItem(id) {
   notify('💜 Soul Upgrade!',`${item.name} purchased!`,'skill');
   logMsg(`Soul Shop: ${item.name}`);
   renderPrestige();
+  if (typeof scheduleSave === 'function') scheduleSave();
 }
 
 /* ===== PRESTIGE RENDER (main wrapper) ===== */
@@ -483,8 +489,22 @@ const VT_NODE_COLORS = {
   keep_upgrades: '#3b82f6',
   quick_start:   '#f97316',
 };
-const VT_STAGE_W = 1500;
-const VT_STAGE_H = 1500;
+/* The stage is far wider than the node cluster so there's a huge starfield to
+   roam — "endlessly wide". Nodes live in a centred band; the rest is open space. */
+const VT_STAGE_W = 5200;
+const VT_STAGE_H = 2200;
+const VT_NODE_SPAN_W = 1500;   // horizontal width the node cluster occupies
+const VT_NODE_SPAN_H = 1500;   // vertical height the node cluster occupies
+const VT_NODE_TOP    = 320;    // top margin before the node band begins
+
+/* Map a node's 0–100 layout coords to absolute stage pixels. Used by both the
+   node DOM and the connector lines so they always agree. */
+function _vtNodePos(node) {
+  return {
+    x: VT_STAGE_W / 2 + ((node.x - 50) / 100) * VT_NODE_SPAN_W,
+    y: VT_NODE_TOP + (node.y / 100) * VT_NODE_SPAN_H
+  };
+}
 
 let _vtGalaxyAnim = null;
 let _vtSelectedNode = null;
@@ -548,24 +568,59 @@ function openVoidTree() {
 
   _vtAttachPan();
 
-  // Center the view on the tree (it's bigger than the viewport — pan to explore)
+  // Center the view on the node cluster (the stage is far bigger — roam to explore)
   const scroll = document.getElementById('vt-scroll');
   if (scroll) setTimeout(() => {
-    scroll.scrollTop  = (VT_STAGE_H - scroll.clientHeight) / 2;
+    const bandCenterY = VT_NODE_TOP + VT_NODE_SPAN_H / 2;
     scroll.scrollLeft = (scroll.scrollWidth - scroll.clientWidth) / 2;
+    scroll.scrollTop  = Math.max(0, bandCenterY - scroll.clientHeight / 2);
   }, 50);
 }
 
-/* Click-and-drag panning across the galaxy (in addition to wheel/trackpad scroll). */
+/* Navigation: move the camera by where the cursor is. As the pointer nears an
+   edge of the viewport the galaxy pans that way (RTS-style edge scrolling) —
+   the closer to the edge, the faster. Click-and-drag still works for grabbing
+   the starfield, and wheel/trackpad scroll is untouched. No keyboard needed. */
+const VT_EDGE_ZONE = 130;   // px from an edge where panning kicks in
+const VT_EDGE_SPEED = 22;   // max px/frame at the very edge
+
 function _vtAttachPan() {
   const scroll = document.getElementById('vt-scroll');
   if (!scroll) return;
-  let dragging = false, sx = 0, sy = 0, sl = 0, st = 0, moved = 0;
 
+  /* --- Edge-of-screen cursor panning --- */
+  let px = 0, py = 0, inside = false, dragging = false, raf = null;
+
+  function edgeStep() {
+    raf = null;
+    if (!inside || dragging) return;          // drag takes over when held
+    if (scroll.offsetParent === null) { inside = false; return; } // overlay hidden → stop
+    const r = scroll.getBoundingClientRect();
+    let vx = 0, vy = 0;
+    const lx = px - r.left, rx = r.right - px;
+    const ty = py - r.top,  by = r.bottom - py;
+    if      (lx < VT_EDGE_ZONE) vx = -(1 - lx / VT_EDGE_ZONE);
+    else if (rx < VT_EDGE_ZONE) vx =  (1 - rx / VT_EDGE_ZONE);
+    if      (ty < VT_EDGE_ZONE) vy = -(1 - ty / VT_EDGE_ZONE);
+    else if (by < VT_EDGE_ZONE) vy =  (1 - by / VT_EDGE_ZONE);
+    if (vx) scroll.scrollLeft += vx * VT_EDGE_SPEED;
+    if (vy) scroll.scrollTop  += vy * VT_EDGE_SPEED;
+    raf = requestAnimationFrame(edgeStep);    // keep panning while inside an edge
+  }
+  function startEdgeLoop() { if (!raf) raf = requestAnimationFrame(edgeStep); }
+
+  scroll.addEventListener('pointermove', e => {
+    px = e.clientX; py = e.clientY; inside = true;
+    startEdgeLoop();
+  });
+  scroll.addEventListener('pointerenter', () => { inside = true; startEdgeLoop(); });
+  scroll.addEventListener('pointerleave', () => { inside = false; });
+
+  /* --- Click-and-drag grab panning (only on empty space) --- */
+  let sx = 0, sy = 0, sl = 0, st = 0;
   scroll.addEventListener('pointerdown', e => {
-    // Let node clicks work — only pan when starting on empty space.
-    if (e.target.closest('.vt-snode')) return;
-    dragging = true; moved = 0;
+    if (e.target.closest('.vt-snode')) return;   // let node clicks through
+    dragging = true;
     sx = e.clientX; sy = e.clientY;
     sl = scroll.scrollLeft; st = scroll.scrollTop;
     scroll.classList.add('vt-grabbing');
@@ -573,19 +628,17 @@ function _vtAttachPan() {
   });
   scroll.addEventListener('pointermove', e => {
     if (!dragging) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
-    scroll.scrollLeft = sl - dx;
-    scroll.scrollTop  = st - dy;
+    scroll.scrollLeft = sl - (e.clientX - sx);
+    scroll.scrollTop  = st - (e.clientY - sy);
   });
-  const end = e => {
+  const endDrag = e => {
     if (!dragging) return;
     dragging = false;
     scroll.classList.remove('vt-grabbing');
     try { scroll.releasePointerCapture(e.pointerId); } catch (_) {}
   };
-  scroll.addEventListener('pointerup', end);
-  scroll.addEventListener('pointercancel', end);
+  scroll.addEventListener('pointerup', endDrag);
+  scroll.addEventListener('pointercancel', endDrag);
 }
 
 function closeVoidTree() {
@@ -624,7 +677,8 @@ function _vtBuildNodes() {
 
     const div = document.createElement('div');
     div.className = `vt-snode ${stateCls}`;
-    div.style.cssText = `left:${(node.x/100)*VT_STAGE_W}px;top:${(node.y/100)*VT_STAGE_H}px;--vtc:${color}`;
+    const pos = _vtNodePos(node);
+    div.style.cssText = `left:${pos.x}px;top:${pos.y}px;--vtc:${color}`;
     div.dataset.id = node.id;
     div.innerHTML = `
       <div class="vtn-body">
@@ -649,10 +703,8 @@ function _vtDrawLines() {
     for (const reqId of node.requires) {
       const parent = VOID_TREE_NODES.find(n => n.id === reqId);
       if (!parent) continue;
-      const x1 = (parent.x / 100) * VT_STAGE_W;
-      const y1 = (parent.y / 100) * VT_STAGE_H;
-      const x2 = (node.x   / 100) * VT_STAGE_W;
-      const y2 = (node.y   / 100) * VT_STAGE_H;
+      const p1 = _vtNodePos(parent), p2 = _vtNodePos(node);
+      const x1 = p1.x, y1 = p1.y, x2 = p2.x, y2 = p2.y;
       const active  = owned[reqId] && owned[node.id];
       const partial = owned[reqId] && !owned[node.id];
 

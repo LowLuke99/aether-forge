@@ -310,13 +310,29 @@ function updateBuildingUI(id) {
   }
 }
 
+// Tracks each building's affordability last check, so we can pulse a card on the
+// *rising edge* (couldn't afford → can now) — a small "you can buy this!" cue.
+const _bAffordable = {};
 function updateBuildingAffordability() {
   for (const b of BUILDINGS) {
     const card = document.getElementById('bcard-'+b.id);
     if (!card) continue;
     const cost = buildingCostSingle(b.id);
-    if (G.aether >= cost) { card.classList.remove('cant-afford'); card.classList.add('can-afford'); }
-    else { card.classList.add('cant-afford'); card.classList.remove('can-afford'); }
+    const afford = G.aether >= cost;
+    if (afford) {
+      card.classList.remove('cant-afford'); card.classList.add('can-afford');
+      // Only on a real transition (was explicitly false, not first-ever check),
+      // so loading a save where you can already afford things doesn't spam pulses.
+      if (_bAffordable[b.id] === false) {
+        card.classList.remove('new-available');
+        void card.offsetWidth;                 // reflow → restart the animation
+        card.classList.add('new-available');
+        setTimeout(() => card.classList.remove('new-available'), 2800);
+      }
+    } else {
+      card.classList.add('cant-afford'); card.classList.remove('can-afford');
+    }
+    _bAffordable[b.id] = afford;
   }
 }
 
